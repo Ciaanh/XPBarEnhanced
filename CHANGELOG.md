@@ -16,7 +16,7 @@ All notable changes to XP Bar Enhanced will be documented in this file.
 
 ### Fixed
 
-- Forever: since the game moved to names unique across the region, without a realm, each character started over with empty statistics (session, kills to level, reputation) and lost its profile. The addon now carries the character's data over from its former realm once. If you had a character with the same name on two realms, it picks the one that matches your level.
+- Forever: the game now names characters by first and family name, unique across the region, and mostly hides the realm. The addon saved each character under its first name and a realm that was sometimes empty. As a result, a character could start over with empty statistics (session, kills to level, reputation) and lose its profile, and two characters with the same first name shared their data. Characters are now saved under their full name. On the first login, the addon carries over the data saved under the old key. If several old keys match, it picks the one that matches your level.
 - Forever: quest XP was counted as "other" XP and the next gain as quest XP, because the game reports the quest turn-in after the XP. The quest's XP is now credited to quests, and a quest that gives no XP no longer takes the next kill's.
 
 ## [1.3.2] - 2026-11-05

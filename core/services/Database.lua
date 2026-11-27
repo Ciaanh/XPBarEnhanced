@@ -40,8 +40,13 @@ local function GetSafePlayerName()
 end
 
 -------------------------------------------------------------------
--- REALMLESS FOREVER: carry the old "Name-Realm" data over
+-- REGIONAL UNIQUE NAMES (Forever)
 -------------------------------------------------------------------
+-- Forever names characters "Given Family", unique across the region, and
+-- hides the realms (several internal ones back a ruleset; GetRealmName() is
+-- mostly empty). The key there is the full name. The family name can be
+-- missing while the client has not cached it: the key is then provisional
+-- (the given name alone) and resolved again at PLAYER_LOGIN.
 
 -- Every per-character store. A store absent from the database is skipped.
 local PER_CHARACTER_STORES = {
@@ -51,37 +56,105 @@ local PER_CHARACTER_STORES = {
 -- Kill samples kept per character (KillXP's KEEP).
 local KILL_SAMPLES_KEEP = 20
 
-local function Plain(value)
+local function PlainString(value)
     if issecretvalue and issecretvalue(value) then return nil end
+    if type(value) ~= "string" or value == "" then return nil end
     return value
 end
 
----Forever moved to region-wide unique names: GetRealmName() is empty and the
----key became "Name-", which left every store under the old "Name-Realm" keys.
----Once per new key, pick the old key this character had and carry its data:
----a store the new key does not have yet takes the old entry, kill samples are
----merged, and the profile assignment follows. The old entries stay where they
----are. With the same name on several old realms, the old character at or
----below the current level with the highest level wins, then the most recent.
+local function PlainNumber(value)
+    if issecretvalue and issecretvalue(value) then return nil end
+    return type(value) == "number" and value or nil
+end
+
+---Whether the client names characters regionally (Forever).
+function Database.UsesRegionalNames()
+    local enabled = rawget(_G, "RegionalUniqueNamesEnabled")
+    if not enabled then return false end
+    local ok, on = pcall(enabled)
+    return ok and on == true
+end
+
+---Given and family names from a name API's two returns. The game gives
+---either "Given Family" in the first (the player, on the beta: the second is
+---then a realm) or "Given", "Family".
+---@return string|nil given, string|nil family
+function Database.SplitRegionalName(name, second)
+    name, second = PlainString(name), PlainString(second)
+    if not name then return nil, nil end
+    local given, family = name:match("^(%S+)%s+(.+)$")
+    if given then return given, family end
+    return name, second
+end
+
+---The player's regional key: "Given Family", or the given name alone
+---(provisional) while the family name is unknown.
+---@return string|nil key, boolean complete
+local function RegionalPlayerKey()
+    local read = rawget(_G, "UnitNameUnmodified") or rawget(_G, "UnitFullName") or UnitName
+    local ok, name, second = pcall(read, "player")
+    if not ok then return nil, false end
+    local given, family = Database.SplitRegionalName(name, second)
+    if not given then return nil, false end
+    if family then return given .. " " .. family, true end
+    return given, false
+end
+
+---Put the data of `fromKey` under `toKey`: a store `toKey` lacks takes the
+---entry, kill samples are merged, the profile assignment follows.
+---@param keep boolean leave the `fromKey` entries in place
+local function CarryOver(db, fromKey, toKey, keep)
+    for _, storeKey in ipairs(PER_CHARACTER_STORES) do
+        local store = db[storeKey]
+        local old = type(store) == "table" and store[fromKey] or nil
+        if type(old) == "table" and next(old) ~= nil then
+            local current = store[toKey]
+            if type(current) ~= "table" or next(current) == nil then
+                store[toKey] = old
+            elseif storeKey == "killXPData" and type(old.samples) == "table" then
+                local merged = {}
+                for _, sample in ipairs(old.samples) do table.insert(merged, sample) end
+                for _, sample in ipairs(type(current.samples) == "table" and current.samples or {}) do
+                    table.insert(merged, sample)
+                end
+                while #merged > KILL_SAMPLES_KEEP do table.remove(merged, 1) end
+                current.samples = merged
+            end
+        end
+        if not keep and type(store) == "table" then
+            store[fromKey] = nil
+        end
+    end
+    local profiles = db.characterProfileKeys
+    if type(profiles) == "table" then
+        if profiles[toKey] == nil and profiles[fromKey] ~= nil then
+            profiles[toKey] = profiles[fromKey]
+        end
+        if not keep then profiles[fromKey] = nil end
+    end
+end
+
+---Once per regional key, carry the data of the key this character had before:
+---"Given-Realm" (the realm keys) or "Given-" (an empty realm). With several,
+---the old character at or below the current level with the highest level
+---wins, then the most recent. The old entries stay where they are.
 ---@param db table
----@param playerKey string the new, realmless key
+---@param playerKey string "Given Family"
 ---@param level number|nil the character's level now
 ---@return string|nil oldKey the key whose data was carried over
-function Database.MigrateRealmlessKey(db, playerKey, level)
+function Database.MigrateToRegionalKey(db, playerKey, level)
     if type(db) ~= "table" or type(playerKey) ~= "string" then return nil end
-    local name = playerKey:match("^(.-)%-$")
-    if not name or name == "" then return nil end
-    db._realmlessMigrated = type(db._realmlessMigrated) == "table" and db._realmlessMigrated or {}
-    local done = db._realmlessMigrated
+    local given = playerKey:match("^(%S+)%s+%S")
+    if not given then return nil end
+    db._regionalKeyMigrated = type(db._regionalKeyMigrated) == "table" and db._regionalKeyMigrated or {}
+    local done = db._regionalKeyMigrated
     if done[playerKey] ~= nil then return nil end
-    local first = name:match("^(%S+)") or name
 
-    -- Old keys of this name, across every store and the profile assignments.
     local candidates, seen = {}, {}
     local function consider(key)
-        if type(key) ~= "string" or seen[key] then return end
-        local oldName, realm = key:match("^(.-)%-(.+)$")
-        if realm and realm ~= "" and (oldName == name or oldName == first) then
+        if type(key) ~= "string" or key == playerKey or seen[key] then return end
+        local oldName = key:match("^(.-)%-.*$")
+        if oldName == given or oldName == playerKey then
             seen[key] = true
             table.insert(candidates, key)
         end
@@ -116,32 +189,43 @@ function Database.MigrateRealmlessKey(db, playerKey, level)
         return a < b
     end)
     local oldKey = candidates[1]
-
-    for _, storeKey in ipairs(PER_CHARACTER_STORES) do
-        local store = db[storeKey]
-        local old = type(store) == "table" and store[oldKey] or nil
-        if type(old) == "table" then
-            local current = store[playerKey]
-            if type(current) ~= "table" or next(current) == nil then
-                store[playerKey] = old
-            elseif storeKey == "killXPData" and type(old.samples) == "table" then
-                local merged = {}
-                for _, sample in ipairs(old.samples) do table.insert(merged, sample) end
-                for _, sample in ipairs(type(current.samples) == "table" and current.samples or {}) do
-                    table.insert(merged, sample)
-                end
-                while #merged > KILL_SAMPLES_KEEP do table.remove(merged, 1) end
-                current.samples = merged
-            end
-        end
-    end
-    local profiles = db.characterProfileKeys
-    if type(profiles) == "table" and profiles[playerKey] == nil and profiles[oldKey] ~= nil then
-        profiles[playerKey] = profiles[oldKey]
-    end
-
+    CarryOver(db, oldKey, playerKey, true)
     done[playerKey] = oldKey
     return oldKey
+end
+
+local function PlayerLevel()
+    local level = PlainNumber(UnitLevel and UnitLevel("player"))
+    return (level and level > 0) and level or nil
+end
+
+---Work out the player's key: the regional full name where the client uses
+---regional names, "Name-Realm" elsewhere.
+---@return string key, boolean complete
+local function ResolvePlayerKey()
+    if Database.UsesRegionalNames() then
+        local key, complete = RegionalPlayerKey()
+        if key then return key, complete end
+    end
+    local playerName = GetSafePlayerName()
+    local realmName = GetRealmName() or "Unknown"
+    return string.format("%s-%s", playerName, realmName), true
+end
+
+---PLAYER_LOGIN: a provisional regional key (the family name was not known at
+---load) is resolved again; what was written under it moves to the full key.
+function Database:RefreshPlayerKey()
+    if Database._keyComplete ~= false then return end
+    local provisional = Addon.playerKey
+    local key, complete = ResolvePlayerKey()
+    if not complete or key == provisional then return end
+    local db = self:GetDB()
+    if provisional then
+        CarryOver(db, provisional, key, false)
+    end
+    Addon.playerKey = key
+    Database._keyComplete = true
+    Database.MigrateToRegionalKey(db, key, PlayerLevel())
 end
 
 -------------------------------------------------------------------
@@ -229,14 +313,11 @@ function Database:Initialize()
     ensureTable("historyData")
 
     -- Set player key
-    local playerName = GetSafePlayerName()
-    local realmName = GetRealmName() or "Unknown"
-    Addon.playerKey = string.format("%s-%s", playerName, realmName)
-
-    if Addon.Client == Addon.Clients.FOREVER and realmName == "" then
-        local level = Plain(UnitLevel and UnitLevel("player"))
-        level = (type(level) == "number" and level > 0) and level or nil
-        Database.MigrateRealmlessKey(Addon.db, Addon.playerKey, level)
+    local key, complete = ResolvePlayerKey()
+    Addon.playerKey = key
+    Database._keyComplete = complete
+    if complete and Database.UsesRegionalNames() then
+        Database.MigrateToRegionalKey(Addon.db, key, PlayerLevel())
     end
 
     -- Backward-compatible migration from older activeProfile experiments.
@@ -321,9 +402,9 @@ end
 function Database:GetPlayerKey()
     -- Generate playerKey on-demand if not yet initialized
     if not Addon.playerKey then
-        local playerName = GetSafePlayerName()
-        local realmName = GetRealmName() or "Unknown"
-        Addon.playerKey = string.format("%s-%s", playerName, realmName)
+        local key, complete = ResolvePlayerKey()
+        Addon.playerKey = key
+        Database._keyComplete = complete
     end
     return Addon.playerKey
 end

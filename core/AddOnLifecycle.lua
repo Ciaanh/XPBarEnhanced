@@ -36,6 +36,12 @@ local function InitializeModule(module)
 end
 
 function eventHandlers:OnPlayerLogin()
+    -- First: a provisional key (Forever's family name unknown at load) is
+    -- resolved before any module reads its per-character data.
+    if Addon.Database and Addon.Database.RefreshPlayerKey then
+        Addon.Database:RefreshPlayerKey()
+    end
+
     InitializeModule(Addon.Session)
 
     for _, feature in ipairs({"reputation", "housing", "honor", "profession"}) do

@@ -103,9 +103,11 @@ A version bump touches four places: `XPBarEnhanced.toc` (`## Version:`), the `RE
   clients give the quest log's colour (the bucket is read back by table identity).
 - History: whether `QUEST_REMOVED` fires for anything other than an abandon or a turn-in (a
   failed or expired quest would count as abandoned).
-- Forever realmless keys: at the first login after the update, a character's data comes over from
-  its old `Name-Realm` key (`_realmlessMigrated` in the SavedVariables names it); a character with
-  a surname (`UnitFullName` returning "First Last") matches its old first-name key.
+- Forever regional keys: the key is "Given Family" (`UnitNameUnmodified`). At the first login a
+  character's data comes over from its old `Given-Realm` or `Given-` key (`_regionalKeyMigrated`
+  names it). Whether the family name is known at `ADDON_LOADED` (else the key is provisional and
+  resolved at `PLAYER_LOGIN`). Measured 2026-11-27 after login: `GetRealmName()` and
+  `GetNormalizedRealmName()` empty, `UnitFullName("player")` = "Malgraanh", "Eyrafnir".
 - Quest XP order: on Forever `QUEST_TURNED_IN` comes after the reward's `PLAYER_XP_UPDATE` (seen
   in the SavedVariables: the 160 XP reward in `otherXP`, the next 85 XP in `questXP`); after the
   fix the reward lands in `questXP`. On Retail the turn-in still comes first.
