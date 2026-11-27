@@ -72,6 +72,10 @@ A version bump touches four places: `XPBarEnhanced.toc` (`## Version:`), the `RE
 - Forever 1.60.1 (2026-11): a style chosen again after Reset Settings made under another style
   shows the defaults at once. Before `SetStyle` laid out a reused frame again, Ring kept its arc,
   width 25, ticks and rounded ends until a `/reload`.
+- Forever 1.60.1, French client (2026-11): the History tab opens and switches tabs with no BugSack
+  error. Two `QUEST_ACCEPTED` and one `QUEST_TURNED_IN` were recorded; the best-paying list kept
+  the quest's French title (from `C_QuestLog`) and its 160 XP, and `GetQuestDifficultyColor` gave a
+  colour bucket.
 
 ## To confirm in game
 
