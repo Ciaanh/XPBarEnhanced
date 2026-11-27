@@ -14,6 +14,11 @@ All notable changes to XP Bar Enhanced will be documented in this file.
   - Counting starts when you install this version; `/xpbe resethistory` clears this character's history. `/xpbe resetstats` leaves it alone.
 - The minimap button and LibDataBroker tooltips show your lifetime XP per hour once five minutes are recorded.
 
+### Fixed
+
+- Forever: since the game moved to names unique across the region, without a realm, each character started over with empty statistics (session, kills to level, reputation) and lost its profile. The addon now carries the character's data over from its former realm once. If you had a character with the same name on two realms, it picks the one that matches your level.
+- Forever: quest XP was counted as "other" XP and the next gain as quest XP, because the game reports the quest turn-in after the XP. The quest's XP is now credited to quests, and a quest that gives no XP no longer takes the next kill's.
+
 ## [1.3.2] - 2026-11-05
 
 ### Added

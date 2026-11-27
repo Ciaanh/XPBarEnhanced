@@ -103,3 +103,9 @@ A version bump touches four places: `XPBarEnhanced.toc` (`## Version:`), the `RE
   clients give the quest log's colour (the bucket is read back by table identity).
 - History: whether `QUEST_REMOVED` fires for anything other than an abandon or a turn-in (a
   failed or expired quest would count as abandoned).
+- Forever realmless keys: at the first login after the update, a character's data comes over from
+  its old `Name-Realm` key (`_realmlessMigrated` in the SavedVariables names it); a character with
+  a surname (`UnitFullName` returning "First Last") matches its old first-name key.
+- Quest XP order: on Forever `QUEST_TURNED_IN` comes after the reward's `PLAYER_XP_UPDATE` (seen
+  in the SavedVariables: the 160 XP reward in `otherXP`, the next 85 XP in `questXP`); after the
+  fix the reward lands in `questXP`. On Retail the turn-in still comes first.

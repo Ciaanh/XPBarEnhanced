@@ -445,7 +445,8 @@ local function FillCharacters(page, c, y)
     local chars = Addon.History:GetCharacters()
     for i, char in ipairs(chars) do
         local row = AcquireRow(rows, c, i)
-        local name = char.key
+        -- Forever's realmless keys end in "-".
+        local name = char.key:gsub("%-$", "")
         if char.current then name = "|cFFFFD100" .. name .. "|r" end
         row.Left:SetText(name)
         row.Mid:SetText(FormatSeconds(char.seconds))

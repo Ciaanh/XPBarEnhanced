@@ -40,6 +40,111 @@ local function GetSafePlayerName()
 end
 
 -------------------------------------------------------------------
+-- REALMLESS FOREVER: carry the old "Name-Realm" data over
+-------------------------------------------------------------------
+
+-- Every per-character store. A store absent from the database is skipped.
+local PER_CHARACTER_STORES = {
+    "sessionData", "reputationSessionData", "housingSessionData", "honorSessionData",
+    "professionSessionData", "killXPData", "historyData",
+}
+-- Kill samples kept per character (KillXP's KEEP).
+local KILL_SAMPLES_KEEP = 20
+
+local function Plain(value)
+    if issecretvalue and issecretvalue(value) then return nil end
+    return value
+end
+
+---Forever moved to region-wide unique names: GetRealmName() is empty and the
+---key became "Name-", which left every store under the old "Name-Realm" keys.
+---Once per new key, pick the old key this character had and carry its data:
+---a store the new key does not have yet takes the old entry, kill samples are
+---merged, and the profile assignment follows. The old entries stay where they
+---are. With the same name on several old realms, the old character at or
+---below the current level with the highest level wins, then the most recent.
+---@param db table
+---@param playerKey string the new, realmless key
+---@param level number|nil the character's level now
+---@return string|nil oldKey the key whose data was carried over
+function Database.MigrateRealmlessKey(db, playerKey, level)
+    if type(db) ~= "table" or type(playerKey) ~= "string" then return nil end
+    local name = playerKey:match("^(.-)%-$")
+    if not name or name == "" then return nil end
+    db._realmlessMigrated = type(db._realmlessMigrated) == "table" and db._realmlessMigrated or {}
+    local done = db._realmlessMigrated
+    if done[playerKey] ~= nil then return nil end
+    local first = name:match("^(%S+)") or name
+
+    -- Old keys of this name, across every store and the profile assignments.
+    local candidates, seen = {}, {}
+    local function consider(key)
+        if type(key) ~= "string" or seen[key] then return end
+        local oldName, realm = key:match("^(.-)%-(.+)$")
+        if realm and realm ~= "" and (oldName == name or oldName == first) then
+            seen[key] = true
+            table.insert(candidates, key)
+        end
+    end
+    for _, storeKey in ipairs(PER_CHARACTER_STORES) do
+        if type(db[storeKey]) == "table" then
+            for key in pairs(db[storeKey]) do consider(key) end
+        end
+    end
+    if type(db.characterProfileKeys) == "table" then
+        for key in pairs(db.characterProfileKeys) do consider(key) end
+    end
+    if #candidates == 0 then
+        done[playerKey] = false
+        return nil
+    end
+
+    local sessions = type(db.sessionData) == "table" and db.sessionData or {}
+    local function facts(key)
+        local s = type(sessions[key]) == "table" and sessions[key] or {}
+        return tonumber(s.lastLevel) or 0, tonumber(s.lastUpdate) or 0
+    end
+    table.sort(candidates, function(a, b)
+        local la, ua = facts(a)
+        local lb, ub = facts(b)
+        if level then
+            local fitA, fitB = la <= level, lb <= level
+            if fitA ~= fitB then return fitA end
+        end
+        if la ~= lb then return la > lb end
+        if ua ~= ub then return ua > ub end
+        return a < b
+    end)
+    local oldKey = candidates[1]
+
+    for _, storeKey in ipairs(PER_CHARACTER_STORES) do
+        local store = db[storeKey]
+        local old = type(store) == "table" and store[oldKey] or nil
+        if type(old) == "table" then
+            local current = store[playerKey]
+            if type(current) ~= "table" or next(current) == nil then
+                store[playerKey] = old
+            elseif storeKey == "killXPData" and type(old.samples) == "table" then
+                local merged = {}
+                for _, sample in ipairs(old.samples) do table.insert(merged, sample) end
+                for _, sample in ipairs(type(current.samples) == "table" and current.samples or {}) do
+                    table.insert(merged, sample)
+                end
+                while #merged > KILL_SAMPLES_KEEP do table.remove(merged, 1) end
+                current.samples = merged
+            end
+        end
+    end
+    local profiles = db.characterProfileKeys
+    if type(profiles) == "table" and profiles[playerKey] == nil and profiles[oldKey] ~= nil then
+        profiles[playerKey] = profiles[oldKey]
+    end
+
+    done[playerKey] = oldKey
+    return oldKey
+end
+
+-------------------------------------------------------------------
 -- INITIALIZATION
 -------------------------------------------------------------------
 
@@ -127,6 +232,12 @@ function Database:Initialize()
     local playerName = GetSafePlayerName()
     local realmName = GetRealmName() or "Unknown"
     Addon.playerKey = string.format("%s-%s", playerName, realmName)
+
+    if Addon.Client == Addon.Clients.FOREVER and realmName == "" then
+        local level = Plain(UnitLevel and UnitLevel("player"))
+        level = (type(level) == "number" and level > 0) and level or nil
+        Database.MigrateRealmlessKey(Addon.db, Addon.playerKey, level)
+    end
 
     -- Backward-compatible migration from older activeProfile experiments.
     if Addon.db.activeProfile ~= nil then

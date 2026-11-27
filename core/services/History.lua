@@ -255,6 +255,17 @@ function History:OnXPGain(amount, source)
     store.xp[key] = store.xp[key] + amount
 end
 
+---Called by Session when a gain it credited to "other" turns out to be a
+---quest's reward (QUEST_TURNED_IN after the XP update, on Forever).
+---@param amount number
+function History:OnXPReclassified(amount)
+    local store = self:Get()
+    if not store or type(amount) ~= "number" or amount <= 0 then return end
+    local moved = math.min(amount, store.xp.other)
+    store.xp.other = store.xp.other - moved
+    store.xp.quest = store.xp.quest + moved
+end
+
 ---Called by KillXP for every kill line: the XP the line reports, rested bonus
 ---included. Session credits the same XP as "other"; the window shows kills
 ---apart from the rest of "other".

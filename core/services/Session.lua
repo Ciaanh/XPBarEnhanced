@@ -86,6 +86,98 @@ function Session:_QueuePendingQuestTurnIn(questID)
     }
 end
 
+-- How long a gain credited to "other" can still turn out to be a quest's: on
+-- Forever, QUEST_TURNED_IN comes after the PLAYER_XP_UPDATE of its reward.
+local RECLASSIFY_WINDOW_SECONDS = 2
+
+---Remember a gain just credited to "other", with the history entry it went to.
+function Session:_NoteOtherGain(amount, level, entry)
+    local now = time()
+    local recent = self._recentOtherGains or {}
+    local i = 1
+    while i <= #recent do
+        if now - recent[i].at > RECLASSIFY_WINDOW_SECONDS then
+            table.remove(recent, i)
+        else
+            i = i + 1
+        end
+    end
+    table.insert(recent, { amount = amount, level = level, entry = entry, at = now })
+    self._recentOtherGains = recent
+end
+
+---Move `gain` from "other" to "quest": the session's split, its history entry
+---(a quest entry of its own), and History's split.
+local function moveGainToQuest(session, gain)
+    local amount = gain.amount
+    session.otherXP = math.max(0, (session.otherXP or 0) - amount)
+    session.questXP = (session.questXP or 0) + amount
+    local history = session.gainsHistory or {}
+    local entry = gain.entry
+    if entry then
+        entry.amount = (entry.amount or 0) - amount
+        if entry.amount <= 0 then
+            for i = #history, 1, -1 do
+                if history[i] == entry then
+                    table.remove(history, i)
+                    break
+                end
+            end
+        end
+    end
+    table.insert(history, {
+        timestamp = time(),
+        amount = amount,
+        source = "quest",
+        level = gain.level,
+    })
+    session.gainsHistory = history
+    if Addon.History and Addon.History.OnXPReclassified then
+        Addon.History:OnXPReclassified(amount)
+    end
+end
+
+---QUEST_TURNED_IN after its reward's XP update: if a gain credited to "other"
+---in the last seconds is the quest's reward (one gain of exactly that XP, or
+---all of them adding up to it), it becomes quest XP.
+---@param xpReward number
+---@return boolean moved
+function Session:_ReclassifyRecentGain(xpReward)
+    local session = self:GetCurrent()
+    local recent = self._recentOtherGains
+    if not session or not recent or #recent == 0 then
+        return false
+    end
+    local now = time()
+    local live, sum = {}, 0
+    for _, gain in ipairs(recent) do
+        if now - gain.at <= RECLASSIFY_WINDOW_SECONDS then
+            table.insert(live, gain)
+            sum = sum + gain.amount
+        end
+    end
+    local chosen
+    for i = #live, 1, -1 do
+        if live[i].amount == xpReward then
+            chosen = { live[i] }
+            break
+        end
+    end
+    if not chosen and #live > 1 and sum == xpReward then
+        chosen = live
+    end
+    if not chosen then
+        return false
+    end
+    for _, gain in ipairs(chosen) do
+        moveGainToQuest(session, gain)
+        for i = #recent, 1, -1 do
+            if recent[i] == gain then table.remove(recent, i) end
+        end
+    end
+    return true
+end
+
 function Session:_ConsumePendingQuestTurnInForXPGain()
     self._pendingQuestTurnIns = self._pendingQuestTurnIns or {}
     local now = time()
@@ -487,7 +579,10 @@ function Session:OnXPUpdate(suppressBroadcast)
     -- Track gain source and record in history
     if gained > 0 then
         local source = self:_ConsumePendingQuestTurnInForXPGain() and "quest" or "other"
-        creditGain(session, gained, source, currentLevel)
+        local entry = creditGain(session, gained, source, currentLevel)
+        if source == "other" then
+            self:_NoteOtherGain(gained, currentLevel, entry)
+        end
     end
 
     -- Hand the delta to ContextBuilder. Must precede the broadcast below, which is
@@ -563,7 +658,10 @@ function Session:OnLevelUp(level)
 
     if creditedXP > 0 then
         local source = self:_ConsumePendingQuestTurnInForXPGain() and "quest" or "other"
-        creditGain(session, creditedXP, source, currentLevel)
+        local entry = creditGain(session, creditedXP, source, currentLevel)
+        if source == "other" then
+            self:_NoteOtherGain(creditedXP, currentLevel, entry)
+        end
     end
 
     -- Hand the delta to ContextBuilder ahead of this function's broadcast.
@@ -652,14 +750,22 @@ end
 
 -- Ensure completed-quest cache and session XP are refreshed after a quest is turned in.
 -- Delay slightly to allow the server/game to update the quest/completion state.
-function Session:OnQuestTurnedIn(questID)
+function Session:OnQuestTurnedIn(questID, xpReward)
     if not questID then
         return
     end
 
-    -- Queue the turn-in so the next XP gain can be attributed to quests.
-    -- Entries expire quickly to avoid stale quest attribution.
-    self:_QueuePendingQuestTurnIn(questID)
+    -- The reward's XP may already be credited, to "other" (Forever sends
+    -- QUEST_TURNED_IN after the XP update): move it. A quest that gives no XP
+    -- queues nothing, or it would take the next kill's XP. Otherwise queue the
+    -- turn-in so the next XP gain is attributed to quests; entries expire
+    -- quickly to avoid stale quest attribution.
+    xpReward = SafeNumber(xpReward)
+    if xpReward and xpReward > 0 and self:_ReclassifyRecentGain(xpReward) then
+        -- Credited already.
+    elseif xpReward ~= 0 then
+        self:_QueuePendingQuestTurnIn(questID)
+    end
 
     local function RefreshCompletedQuests()
         -- Ensure session XP baseline is up-to-date (XP gains from quest may have triggered PLAYER_XP_UPDATE

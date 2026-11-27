@@ -62,6 +62,9 @@ local quest, kills, other = History:GetXPSplit()
 H.Check("the kill's XP counts as kills", kills, 300)
 H.Check("the rest of other stays other", other, data.xp.other - 300)
 H.Check("the split adds up", quest + kills + other, data.xp.quest + data.xp.other)
+local questBefore = data.xp.quest
+History:OnXPReclassified(100)
+H.Check("a gain moved to quests by Session moves here too", data.xp.quest, questBefore + 100)
 local _, _, bonus = Addon.KillXP.Parse("Boar dies, you gain 300 experience. (+150 exp Rested bonus)")
 H.Check("a rested kill line still reports its bonus", bonus, 150)
 

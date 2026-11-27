@@ -155,9 +155,9 @@ local function DispatchSessionTimePlayed(totalTime, levelTime)
     end
 end
 
-local function DispatchSessionQuestTurnedIn(questID)
+local function DispatchSessionQuestTurnedIn(questID, xpReward)
     if Addon.Session and Addon.Session.OnQuestTurnedIn then
-        Addon.Session:OnQuestTurnedIn(questID)
+        Addon.Session:OnQuestTurnedIn(questID, xpReward)
     end
 end
 
@@ -385,7 +385,7 @@ local ROUTER_DISPATCH = {
         end
     end,
     QUEST_TURNED_IN = function(questID, xpReward, moneyReward)
-        DispatchSessionQuestTurnedIn(questID)
+        DispatchSessionQuestTurnedIn(questID, xpReward)
         if Addon.History and Addon.History.OnQuestTurnedIn then
             Addon.History:OnQuestTurnedIn(questID, xpReward, moneyReward)
         end
