@@ -20,7 +20,7 @@ Retail only. A Blizzard symbol is checked in every targeted client before use.
   `core/EventBus.lua`. `ContextBuilder` builds the immutable context every bar renders from (one
   per frame, cached until the next).
 - `core/config/`: defaults, `Config` (every setting goes through it), presets, profiles.
-- `core/services/History.lua`: lifetime figures per character (played hours and weekdays, XP by source, quests accepted / turned in). `ui/stats/HistoryPage.lua` draws them in the Stats window's History tab (built in code; the Session tab is the XML window's own children).
+- `core/services/History.lua`: lifetime figures per character (played hours and weekdays, XP by source with kills apart, rested used from the drops of `GetXPExhaustion`, quests accepted / turned in / abandoned with world quests apart, best-paying quests, time per level). `ui/stats/HistoryPage.lua` draws them in the Stats window's History tab (built in code in a scroll frame; the Session tab is the XML window's own children).
 - `ui/`: `BarManager` / `SecondaryBarManager`, the mixins every style composes, `ui/styles/<style>/`
   (an XML template plus the Lua it lists), options, Stats, minimap button, LibDataBroker feed.
 - `tests/`: the Lua 5.1 suite (`tests/README.md`).
@@ -88,3 +88,14 @@ A version bump touches four places: `XPBarEnhanced.toc` (`## Version:`), the `RE
 - Whether the chat line is secret inside instances (kills there would go unrecorded).
 - Opening the options in combat (`/xpbe options`, a right-click on the minimap button).
 - The `COMBATLOG_XPGAIN_*` strings of the Classic clients (the fixture holds Retail's).
+- History tab (Retail, Forever, a Classic client): the layout in the 460 px window, the scroll bar,
+  the tab buttons under the window; switching tabs both ways restores Session's Details and height.
+- History: whether the rested pool only shrinks when a gain uses it (a drop on a level-up would be
+  counted as rested used); whether `UPDATE_EXHAUSTION` comes before `PLAYER_XP_UPDATE` when the
+  pool runs out (the last bit would go uncounted).
+- History: whether `QUEST_ACCEPTED` fires for world quest and bonus objective areas on Retail, and
+  whether `C_QuestLog.IsQuestTask` / `IsWorldQuest` still answer at `QUEST_TURNED_IN`.
+- History: `GetQuestDifficultyColor` and `QuestDifficultyColors` on Forever and the Classic
+  clients give the quest log's colour (the bucket is read back by table identity).
+- History: whether `QUEST_REMOVED` fires for anything other than an abandon or a turn-in (a
+  failed or expired quest would count as abandoned).

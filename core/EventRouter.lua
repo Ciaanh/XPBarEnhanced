@@ -197,6 +197,9 @@ local function DispatchPlayerLogout()
     if Addon.Session and Addon.Session.OnLogout then
         Addon.Session:OnLogout()
     end
+    if Addon.History and Addon.History.OnLogout then
+        Addon.History:OnLogout()
+    end
     local handlers = Addon.LifecycleHandlers
     if handlers and handlers.OnPlayerLogout then
         handlers:OnPlayerLogout()
@@ -261,6 +264,11 @@ end
 local function DispatchPlayerLevelUp(level)
     DispatchQuestEvent("PLAYER_LEVEL_UP")
 
+    -- Before Session restarts the level time: History reads the time the level took.
+    if Addon.History and Addon.History.OnLevelUp then
+        Addon.History:OnLevelUp(level)
+    end
+
     if Addon.Session and Addon.Session.OnLevelUp then
         Addon.Session:OnLevelUp(level)
     end
@@ -302,6 +310,9 @@ local ROUTER_DISPATCH = {
     end,
     PLAYER_XP_UPDATE = function()
         DispatchSessionXPUpdate()
+        if Addon.History and Addon.History.OnXPUpdate then
+            Addon.History:OnXPUpdate()
+        end
     end,
     TIME_PLAYED_MSG = function(totalTime, levelTime)
         DispatchSessionTimePlayed(totalTime, levelTime)
@@ -394,6 +405,9 @@ local ROUTER_DISPATCH = {
     end,
     UPDATE_EXHAUSTION = function()
         DispatchSessionRestedChanged()
+        if Addon.History and Addon.History.OnRestedCheck then
+            Addon.History:OnRestedCheck()
+        end
     end,
     PLAYER_UPDATE_RESTING = function()
         DispatchSessionRestedChanged()

@@ -226,12 +226,12 @@ end
 ---Record a kill line. Secret lines and lines that are no kill change nothing.
 ---@param text string
 function KillXP:OnCombatXPGain(text)
-    local base, _, bonus = KillXP.Parse(text)
+    local base, total = KillXP.Parse(text)
     if not base then
         return
     end
-    if bonus and bonus > 0 and Addon.History and Addon.History.OnRestedBonus then
-        Addon.History:OnRestedBonus(bonus)
+    if Addon.History and Addon.History.OnKillXP then
+        Addon.History:OnKillXP(total)
     end
     local samples = GetSamples()
     if not samples then

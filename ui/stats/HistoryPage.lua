@@ -1,6 +1,7 @@
 -- XP Bar Enhanced - HistoryPage.lua
 -- The Stats window's History tab: lifetime figures from History.lua, laid out
--- as cards, two histograms (hours of the day, days of the week) and share bars.
+-- as cards, two histograms (hours of the day, days of the week), share bars
+-- and lists (best-paying quests, levels, characters), in a scroll frame.
 -- Built in code, parented to the XML Stats window, which keeps the Session tab
 -- (its own XML children). Two tab buttons hang under the window. Nothing here
 -- is read from the game.
@@ -16,22 +17,22 @@ local TABS = {"session", "history"}
 -- The Stats window's own children, shown on the Session tab only.
 local SESSION_KEYS = {"HeroXPPerHour", "HeroTimeToLevel", "ChartPanel", "SummaryStrip", "DetailHeader", "LevelDetail"}
 
--- The Stats window is 460 wide; the page sits in its inset.
+-- The Stats window is 460 wide; BasicFrameTemplateWithInset's inset is 450,
+-- the scroll frame leaves 24 px of it to its scroll bar: 426 for the content.
 local PAD = 12
-local CONTENT_W = 460 - 2 * PAD - 12
--- Window height on the History tab: the content ends near y = -442 in the
--- inset (the note's two lines), the inset starts ~24 px under the window's top,
--- plus a bottom margin. It matches the Session tab with Details open (488 in
--- Stats.lua), so switching tabs there does not resize the window.
+local CONTENT_W = 400
+-- Window height on the History tab: the Session tab's with Details open (488
+-- in Stats.lua), so switching tabs there does not resize the window. The page
+-- scrolls past that.
 local HISTORY_HEIGHT = 488
 local REFRESH_SECONDS = 5
 
--- 424 px, the width of the Session tab's two hero cards (207 + 8 + 207 = 422,
--- also 12 px in from the inset), so both tabs share their margins.
-local HOURS_W = 232
-
+local HOURS_W = 218
 local LABEL_W, VALUE_W = 130, 90
 local TRACK_W = CONTENT_W - LABEL_W - 6 - VALUE_W - 8
+local CARD_H = 46
+local ROW_H = 18
+local LEVELS_SHOWN = 20
 
 -- Monday first, as the weekly chart reads; values are date("*t").wday (1 = Sunday).
 local DAY_ORDER = {2, 3, 4, 5, 6, 7, 1}
@@ -40,10 +41,13 @@ local COLORS = {
     card = {0.95, 0.93, 0.88, 0.10},
     bar = {0.18, 0.70, 0.82, 0.95},
     quest = {0.95, 0.76, 0.25, 0.95},
+    kills = {0.85, 0.35, 0.30, 0.95},
     other = {0.18, 0.70, 0.82, 0.95},
-    green = {0.27, 0.78, 0.27, 0.95},
-    yellow = {0.90, 0.80, 0.10, 0.95},
+    grey = {0.62, 0.62, 0.62, 0.95},
+    green = {0.25, 0.75, 0.25, 0.95},
+    yellow = {1.00, 0.82, 0.00, 0.95},
     orange = {1.00, 0.50, 0.25, 0.95},
+    red = {1.00, 0.10, 0.10, 0.95},
     track = {0.95, 0.93, 0.88, 0.08},
 }
 
@@ -71,27 +75,37 @@ local function FormatSeconds(seconds)
 end
 
 -------------------------------------------------------------------
--- WIDGETS
+-- WIDGETS (placed by Layout, every refresh)
 -------------------------------------------------------------------
 
-local function Heading(parent, text, y)
+local function Place(region, parent, x, y)
+    region:ClearAllPoints()
+    region:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+end
+
+local function Heading(parent, text)
     local fs = parent:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, y)
     fs:SetText(text)
     return fs
 end
 
-local function SmallCaps(parent, text, y)
+local function SmallCaps(parent, text)
     local fs = parent:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, y)
     fs:SetText(string.upper(text))
     return fs
 end
 
-local function Card(parent, label, x, y, w, h)
+local function Note(parent, text)
+    local fs = parent:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    fs:SetWidth(CONTENT_W)
+    fs:SetJustifyH("LEFT")
+    fs:SetText(text)
+    return fs
+end
+
+local function Card(parent, label, w)
     local card = CreateFrame("Frame", nil, parent)
-    card:SetSize(w, h)
-    card:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    card:SetSize(w, CARD_H)
     local bg = card:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(COLORS.card))
@@ -110,10 +124,9 @@ local function Card(parent, label, x, y, w, h)
 end
 
 -- A row: label, a track with a fill, and "count (pct %)".
-local function ShareBar(parent, label, color, y)
+local function ShareBar(parent, label, color)
     local row = CreateFrame("Frame", nil, parent)
     row:SetSize(CONTENT_W, 16)
-    row:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, y)
     row.Label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     row.Label:SetPoint("LEFT", 0, 0)
     row.Label:SetWidth(LABEL_W)
@@ -147,10 +160,40 @@ local function SetShare(row, count, total)
     end
 end
 
-local function Histogram(parent, title, n, x, y, width, height)
+-- A list row: a left text that is clipped, and two right-aligned columns.
+local function ListRow(parent)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetSize(CONTENT_W, ROW_H)
+    row.Right = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.Right:SetPoint("RIGHT", 0, 0)
+    row.Right:SetWidth(110)
+    row.Right:SetJustifyH("RIGHT")
+    row.Right:SetWordWrap(false)
+    row.Mid = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.Mid:SetPoint("RIGHT", row.Right, "LEFT", -6, 0)
+    row.Mid:SetWidth(80)
+    row.Mid:SetJustifyH("RIGHT")
+    row.Mid:SetWordWrap(false)
+    row.Left = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.Left:SetPoint("LEFT", 0, 0)
+    row.Left:SetPoint("RIGHT", row.Mid, "LEFT", -6, 0)
+    row.Left:SetJustifyH("LEFT")
+    row.Left:SetWordWrap(false)
+    return row
+end
+
+local function AcquireRow(pool, parent, index)
+    pool[index] = pool[index] or ListRow(parent)
+    return pool[index]
+end
+
+local function HideRowsFrom(pool, index)
+    for i = index, #pool do pool[i]:Hide() end
+end
+
+local function Histogram(parent, title, n, width, height)
     local box = CreateFrame("Frame", nil, parent)
     box:SetSize(width, height + 30)
-    box:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     box.Title = box:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
     box.Title:SetPoint("TOPLEFT", 0, 0)
     box.Title:SetText(string.upper(title))
@@ -195,6 +238,11 @@ end
 -- PAGE
 -------------------------------------------------------------------
 
+local BUCKET_LABELS = {
+    grey = "HISTORY_GREY", green = "HISTORY_GREEN", yellow = "HISTORY_YELLOW",
+    orange = "HISTORY_ORANGE", red = "HISTORY_RED",
+}
+
 local function BuildPage(stats)
     local page = CreateFrame("Frame", nil, stats)
     local inset = stats.InsetBg or stats
@@ -202,9 +250,17 @@ local function BuildPage(stats)
     page:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", 0, 0)
     page:Hide()
 
-    -- 24 hour bars get ~9.7 px each, the 7 days ~24.9 px: room for a "Wed" caption.
-    page.Hours = Histogram(page, L["HISTORY_HOURS_PLAYED"], 24, PAD, -10, HOURS_W, 52)
-    page.Days = Histogram(page, L["HISTORY_DAYS_OF_WEEK"], 7, PAD + HOURS_W + 18, -10, CONTENT_W - HOURS_W - 18, 52)
+    local scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -4)
+    scroll:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -24, 4)
+    local c = CreateFrame("Frame", nil, scroll)
+    c:SetSize(CONTENT_W + 2 * PAD, HISTORY_HEIGHT)
+    scroll:SetScrollChild(c)
+    page.Scroll, page.Content = scroll, c
+
+    -- 24 hour bars get ~9 px each, the 7 days ~23 px: room for a "Wed" caption.
+    page.Hours = Histogram(c, L["HISTORY_HOURS_PLAYED"], 24, HOURS_W, 52)
+    page.Days = Histogram(c, L["HISTORY_DAYS_OF_WEEK"], 7, CONTENT_W - HOURS_W - 16, 52)
     for i = 1, 24 do
         page.Hours.captions[i]:SetText((i - 1) % 3 == 0 and string.format(L["HISTORY_HOUR_FMT"], i - 1) or "")
     end
@@ -212,30 +268,45 @@ local function BuildPage(stats)
         page.Days.captions[i]:SetText(L["HISTORY_DAY_" .. wday])
     end
 
-    Heading(page, L["HISTORY_EXPERIENCE"], -112)
     local cw = math.floor((CONTENT_W - 18) / 4)
-    page.XPGained = Card(page, L["HISTORY_XP_GAINED"], PAD, -138, cw, 46)
-    page.XPPerHour = Card(page, L["HISTORY_XP_PER_HOUR"], PAD + (cw + 6), -138, cw, 46)
-    page.RestedUsed = Card(page, L["HISTORY_RESTED_USED"], PAD + 2 * (cw + 6), -138, cw, 46)
-    page.Recorded = Card(page, L["HISTORY_TIME_RECORDED"], PAD + 3 * (cw + 6), -138, cw, 46)
-    page.QuestShare = ShareBar(page, L["HISTORY_QUEST_XP"], COLORS.quest, -194)
-    page.OtherShare = ShareBar(page, L["HISTORY_OTHER_XP"], COLORS.other, -214)
+    local wide = 2 * cw + 6
+    page.cw = cw
 
-    Heading(page, L["HISTORY_QUESTS"], -246)
-    page.Accepted = Card(page, L["HISTORY_ACCEPTED"], PAD, -272, cw, 46)
-    page.TurnedIn = Card(page, L["HISTORY_TURNED_IN"], PAD + (cw + 6), -272, cw, 46)
-    page.AverageTime = Card(page, L["HISTORY_AVERAGE_QUEST_TIME"], PAD + 2 * (cw + 6), -272, cw, 46)
-    page.QuestGold = Card(page, L["HISTORY_QUEST_GOLD"], PAD + 3 * (cw + 6), -272, cw, 46)
-    SmallCaps(page, L["HISTORY_QUEST_COLOURS"], -330)
-    page.Green = ShareBar(page, L["HISTORY_GREEN"], COLORS.green, -348)
-    page.Yellow = ShareBar(page, L["HISTORY_YELLOW"], COLORS.yellow, -368)
-    page.Orange = ShareBar(page, L["HISTORY_ORANGE"], COLORS.orange, -388)
+    page.XPHeading = Heading(c, L["HISTORY_EXPERIENCE"])
+    page.XPGained = Card(c, L["HISTORY_XP_GAINED"], cw)
+    page.XPPerHour = Card(c, L["HISTORY_XP_PER_HOUR"], cw)
+    page.RestedUsed = Card(c, L["HISTORY_RESTED_USED"], cw)
+    page.Recorded = Card(c, L["HISTORY_TIME_RECORDED"], cw)
+    page.QuestShare = ShareBar(c, L["HISTORY_QUEST_XP"], COLORS.quest)
+    page.KillShare = ShareBar(c, L["HISTORY_KILL_XP"], COLORS.kills)
+    page.OtherShare = ShareBar(c, L["HISTORY_OTHER_XP"], COLORS.other)
 
-    local note = page:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-    note:SetPoint("TOPLEFT", page, "TOPLEFT", PAD, -418)
-    note:SetWidth(CONTENT_W)
-    note:SetJustifyH("LEFT")
-    note:SetText(L["HISTORY_NOTE"])
+    page.QuestHeading = Heading(c, L["HISTORY_QUESTS"])
+    page.Accepted = Card(c, L["HISTORY_ACCEPTED"], cw)
+    page.TurnedIn = Card(c, L["HISTORY_TURNED_IN"], cw)
+    page.Abandoned = Card(c, L["HISTORY_ABANDONED"], cw)
+    page.Tasks = Card(c, L["HISTORY_TASKS"], cw)
+    page.AverageTime = Card(c, L["HISTORY_AVERAGE_QUEST_TIME"], wide)
+    page.QuestGold = Card(c, L["HISTORY_QUEST_GOLD"], wide)
+    page.ColourCaption = SmallCaps(c, L["HISTORY_QUEST_COLOURS"])
+    page.Buckets = {}
+    for _, bucket in ipairs(Addon.History.BUCKETS) do
+        page.Buckets[bucket] = ShareBar(c, L[BUCKET_LABELS[bucket]], COLORS[bucket])
+    end
+    page.ScalingNote = Note(c, L["HISTORY_SCALING_NOTE"])
+
+    page.BestHeading = Heading(c, L["HISTORY_BEST_QUESTS"])
+    page.BestEmpty = Note(c, L["HISTORY_NONE_YET"])
+    page.BestRows = {}
+
+    page.LevelsHeading = Heading(c, L["HISTORY_LEVELS"])
+    page.LevelsEmpty = Note(c, L["HISTORY_NONE_YET"])
+    page.LevelRows = {}
+
+    page.CharsHeading = Heading(c, L["HISTORY_CHARACTERS"])
+    page.CharRows = {}
+
+    page.Footer = Note(c, L["HISTORY_NOTE"])
 
     -- Refreshed every few seconds while the tab is on screen only.
     page:SetScript("OnShow", function()
@@ -311,11 +382,89 @@ function HistoryPage:ApplyTab()
     end
 end
 
+-------------------------------------------------------------------
+-- REFRESH: values, then the layout (the lists change its height)
+-------------------------------------------------------------------
+
+local function FillBest(page, data, c, y)
+    local rows = page.BestRows
+    local best = data.best
+    if #best == 0 then
+        Place(page.BestEmpty, c, PAD, y)
+        page.BestEmpty:Show()
+        HideRowsFrom(rows, 1)
+        return y - 18
+    end
+    page.BestEmpty:Hide()
+    for i, quest in ipairs(best) do
+        local row = AcquireRow(rows, c, i)
+        local title = quest.title or string.format(L["HISTORY_QUEST_ID_FMT"], quest.id or 0)
+        row.Left:SetText(string.format("%d. %s", i, title))
+        row.Mid:SetText(FormatNumber(quest.xp) .. " " .. L["HISTORY_XP_SUFFIX"])
+        row.Right:SetText((quest.money or 0) > 0 and FormatMoney(quest.money) or "")
+        Place(row, c, PAD, y)
+        row:Show()
+        y = y - ROW_H
+    end
+    HideRowsFrom(rows, #best + 1)
+    return y
+end
+
+local function FillLevels(page, data, c, y)
+    local rows = page.LevelRows
+    local levels = data.levels
+    if #levels == 0 then
+        Place(page.LevelsEmpty, c, PAD, y)
+        page.LevelsEmpty:Show()
+        HideRowsFrom(rows, 1)
+        return y - 18
+    end
+    page.LevelsEmpty:Hide()
+    local shown = 0
+    for i = #levels, math.max(1, #levels - LEVELS_SHOWN + 1), -1 do
+        local entry = levels[i]
+        shown = shown + 1
+        local row = AcquireRow(rows, c, shown)
+        row.Left:SetText(string.format(L["HISTORY_LEVEL_FMT"], entry.level, entry.level + 1))
+        if entry.seconds then
+            row.Mid:SetText((entry.exact and "" or "~") .. FormatSeconds(entry.seconds))
+        else
+            row.Mid:SetText("-")
+        end
+        row.Right:SetText(entry.at and date("%Y-%m-%d", entry.at) or "")
+        Place(row, c, PAD, y)
+        row:Show()
+        y = y - ROW_H
+    end
+    HideRowsFrom(rows, shown + 1)
+    return y
+end
+
+local function FillCharacters(page, c, y)
+    local rows = page.CharRows
+    local chars = Addon.History:GetCharacters()
+    for i, char in ipairs(chars) do
+        local row = AcquireRow(rows, c, i)
+        local name = char.key
+        if char.current then name = "|cFFFFD100" .. name .. "|r" end
+        row.Left:SetText(name)
+        row.Mid:SetText(FormatSeconds(char.seconds))
+        row.Right:SetText(char.rate and (FormatNumber(char.rate) .. " " .. L["HISTORY_PER_HOUR_SUFFIX"]) or "-")
+        Place(row, c, PAD, y)
+        row:Show()
+        y = y - ROW_H
+    end
+    HideRowsFrom(rows, #chars + 1)
+    return y
+end
+
 function HistoryPage:Refresh()
     local page = self.page
     if not page or not page:IsShown() then return end
-    local data = Addon.History and Addon.History:Get()
+    local History = Addon.History
+    local data = History and History:Get()
     if not data then return end
+    local c, cw = page.Content, page.cw
 
     local hours, days = {}, {}
     for h = 0, 23 do hours[h + 1] = data.hours[h] end
@@ -323,25 +472,82 @@ function HistoryPage:Refresh()
     SetHistogram(page.Hours, hours)
     SetHistogram(page.Days, days)
 
-    local total = data.xp.quest + data.xp.other
+    local quest, kills, other = History:GetXPSplit()
+    local total = quest + kills + other
     page.XPGained.Value:SetText(FormatNumber(total))
-    local rate = Addon.History:GetXPPerHour()
+    local rate = History:GetXPPerHour()
     page.XPPerHour.Value:SetText(rate and FormatNumber(rate) or "-")
     page.RestedUsed.Value:SetText(FormatNumber(data.xp.rested))
     page.Recorded.Value:SetText(FormatSeconds(data.seconds))
-    SetShare(page.QuestShare, data.xp.quest, total)
-    SetShare(page.OtherShare, data.xp.other, total)
+    SetShare(page.QuestShare, quest, total)
+    SetShare(page.KillShare, kills, total)
+    SetShare(page.OtherShare, other, total)
 
     local q = data.quests
     page.Accepted.Value:SetText(FormatNumber(q.accepted))
     page.TurnedIn.Value:SetText(FormatNumber(q.turnedIn))
-    local average = Addon.History:GetAverageQuestSeconds()
+    page.Abandoned.Value:SetText(FormatNumber(q.abandoned))
+    page.Tasks.Value:SetText(FormatNumber(q.tasks))
+    local average = History:GetAverageQuestSeconds()
     page.AverageTime.Value:SetText(average and FormatSeconds(average) or "-")
     page.QuestGold.Value:SetText(FormatMoney(q.money))
-    local colored = q.green + q.yellow + q.orange
-    SetShare(page.Green, q.green, colored)
-    SetShare(page.Yellow, q.yellow, colored)
-    SetShare(page.Orange, q.orange, colored)
+    local colored = 0
+    for _, bucket in ipairs(History.BUCKETS) do colored = colored + q[bucket] end
+    for _, bucket in ipairs(History.BUCKETS) do
+        SetShare(page.Buckets[bucket], q[bucket], colored)
+    end
+
+    -- Layout, top to bottom.
+    local y = -6
+    Place(page.Hours, c, PAD, y)
+    Place(page.Days, c, PAD + HOURS_W + 16, y)
+    y = y - 100
+
+    Place(page.XPHeading, c, PAD, y); y = y - 24
+    Place(page.XPGained, c, PAD, y)
+    Place(page.XPPerHour, c, PAD + (cw + 6), y)
+    Place(page.RestedUsed, c, PAD + 2 * (cw + 6), y)
+    Place(page.Recorded, c, PAD + 3 * (cw + 6), y)
+    y = y - CARD_H - 10
+    for _, row in ipairs({page.QuestShare, page.KillShare, page.OtherShare}) do
+        Place(row, c, PAD, y); y = y - ROW_H
+    end
+    y = y - 12
+
+    Place(page.QuestHeading, c, PAD, y); y = y - 24
+    Place(page.Accepted, c, PAD, y)
+    Place(page.TurnedIn, c, PAD + (cw + 6), y)
+    Place(page.Abandoned, c, PAD + 2 * (cw + 6), y)
+    Place(page.Tasks, c, PAD + 3 * (cw + 6), y)
+    y = y - CARD_H - 6
+    Place(page.AverageTime, c, PAD, y)
+    Place(page.QuestGold, c, PAD + 2 * (cw + 6), y)
+    y = y - CARD_H - 10
+    Place(page.ColourCaption, c, PAD, y); y = y - 16
+    for _, bucket in ipairs(History.BUCKETS) do
+        Place(page.Buckets[bucket], c, PAD, y); y = y - ROW_H
+    end
+    if q.scaling > 0 then
+        Place(page.ScalingNote, c, PAD, y - 2)
+        page.ScalingNote:Show()
+        y = y - 30
+    else
+        page.ScalingNote:Hide()
+    end
+    y = y - 12
+
+    Place(page.BestHeading, c, PAD, y); y = y - 24
+    y = FillBest(page, data, c, y) - 12
+
+    Place(page.LevelsHeading, c, PAD, y); y = y - 24
+    y = FillLevels(page, data, c, y) - 12
+
+    Place(page.CharsHeading, c, PAD, y); y = y - 24
+    y = FillCharacters(page, c, y) - 10
+
+    Place(page.Footer, c, PAD, y)
+    y = y - 40
+    c:SetHeight(-y)
 end
 
 ---Open the Stats window on the History tab, or close it when that tab is already on screen.
