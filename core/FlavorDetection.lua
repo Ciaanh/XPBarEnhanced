@@ -52,8 +52,7 @@ local function HousingServiceEnabled()
         return false
     end
 
-    local ok, enabled = pcall(housing.IsHousingServiceEnabled)
-    return ok and enabled == true
+    return housing.IsHousingServiceEnabled() == true
 end
 
 -- The native radial fill (Texture:SetRadialProgressBar*) the Ring style draws
@@ -216,8 +215,7 @@ function Addon:IsFeatureEnabled(feature, requiredMethod)
     end
 
     if definition.probe then
-        local ok, enabled = pcall(definition.probe)
-        if not (ok and enabled == true) then
+        if definition.probe() ~= true then
             return false
         end
     end

@@ -176,7 +176,7 @@ function HousingSession:RequestCurrentTrackedHouseFavor()
     end
     -- Secret GUIDs can be passed to the API even though they cannot be inspected.
     if IsSecret(houseGUID) or houseGUID then
-        pcall(C_Housing.GetCurrentHouseLevelFavor, houseGUID)
+        C_Housing.GetCurrentHouseLevelFavor(houseGUID)
     end
 end
 
@@ -207,7 +207,7 @@ function HousingSession:OnEnteringWorld(isInitialLogin, isReloadingUI)
     -- and gives us the real houseGUID needed for GetCurrentHouseLevelFavor.
     if C_Timer and C_Timer.After and C_Housing and C_Housing.GetPlayerOwnedHouses then
         C_Timer.After(2, function()
-            pcall(C_Housing.GetPlayerOwnedHouses)
+            C_Housing.GetPlayerOwnedHouses()
         end)
     end
     self:RequestCurrentTrackedHouseFavor()

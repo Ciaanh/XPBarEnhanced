@@ -29,10 +29,8 @@ local function InitializeModule(module)
     if not (module and module.Initialize) then
         return
     end
-    local report = (Addon.Utils and Addon.Utils.ReportError) or geterrorhandler()
-    xpcall(function()
-        module:Initialize()
-    end, report)
+    -- securecallfunction hands the error to BugSack with its stack and returns.
+    securecallfunction(module.Initialize, module)
 end
 
 function eventHandlers:OnPlayerLogin()

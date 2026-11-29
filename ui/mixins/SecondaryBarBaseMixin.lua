@@ -121,7 +121,7 @@ function SecondaryBaseMixin:StartTextTicker()
             context = self_ref:GetTextTickerContext()
         end
 
-        xpcall(self_ref.OnTextTick, Utils.ReportError, self_ref, context)
+        self_ref:OnTextTick(context)
     end)
 end
 
@@ -184,7 +184,7 @@ function SecondaryBaseMixin:Refresh()
 
     local context = self:GetLatestContext()
     if context then
-        xpcall(self.Render, Utils.ReportError, self, context)
+        self:Render(context)
     end
 end
 
@@ -247,15 +247,15 @@ function SecondaryBaseMixin:MarkDirty(context, forceRefresh)
             if self_ref.GetInitialContext then
                 local freshCtx = self_ref:GetInitialContext()
                 if freshCtx then
-                    xpcall(self_ref.Render, Utils.ReportError, self_ref, freshCtx)
+                    self_ref:Render(freshCtx)
                     return
                 end
             end
-            xpcall(self_ref.Refresh, Utils.ReportError, self_ref)
+            self_ref:Refresh()
         elseif pending then
-            xpcall(self_ref.Render, Utils.ReportError, self_ref, pending)
+            self_ref:Render(pending)
         else
-            xpcall(self_ref.Refresh, Utils.ReportError, self_ref)
+            self_ref:Refresh()
         end
     end)
 end

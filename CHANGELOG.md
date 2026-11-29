@@ -2,6 +2,12 @@
 
 All notable changes to XP Bar Enhanced will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- Errors in XP Bar Enhanced are no longer caught and hidden: they reach your error display (BugSack, or the game's own) with their full trace, which makes them easier to report. One failing part of the addon still does not stop the others.
+
 ## [1.3.2] - 2026-11-05
 
 ### Added
