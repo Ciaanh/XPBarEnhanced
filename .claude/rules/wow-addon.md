@@ -79,6 +79,23 @@ CLAUDE.md wins where it is more specific.
   `Blizzard_UI_refs/Blizzard_Settings_API_Guide.md`. Every setting goes through the repo's config
   module (validation + notification); the panel, slash commands and tests all use it.
 
+## CHANGELOG and README
+
+The changelog tells players what changed for them; it is not developer documentation.
+
+- `# Changelog`, the "All notable changes to <Name> will be documented in this file." line,
+  `## [Unreleased]` always on top, `## [x.y.z] - YYYY-MM-DD` dated on the tag day (pre-releases
+  keep their suffix); subheadings Added, Changed, Removed, Fixed only, in that order.
+- One entry per change a player can notice: `- **Name**: what it does for them`, one or two lines,
+  in the words of the game and the options panel. No files, functions, events, saved-variable keys,
+  tests, CI, refactors, error handling or dev tools. A fix is the symptom that goes away. Group
+  small related changes; a final release that only promotes a beta is one line.
+- Never name another addon. Details belong in the README.
+- The README is player-facing too, sections in this order (skip the unused ones): Features,
+  Commands (a `| Command | What it does |` table matching the in-game help), Options, For other
+  addons, Known limitations, Troubleshooting, License. Architecture goes in the repo's CLAUDE.md.
+  It is updated in the same PR as the feature it describes.
+
 ## Verify
 
 - `./tests/run.sh` after any change to addon Lua (the Stop hook runs it for you when you edited
