@@ -14,6 +14,10 @@ All notable changes to XP Bar Enhanced will be documented in this file.
   - Counting starts when you install this version; `/xpbe resethistory` clears this character's history. `/xpbe resetstats` leaves it alone.
 - The minimap button and LibDataBroker tooltips show your lifetime XP per hour once five minutes are recorded.
 
+### Changed
+
+- Errors in XP Bar Enhanced are no longer caught and hidden: they reach your error display (BugSack, or the game's own) with their full trace, which makes them easier to report. One failing part of the addon still does not stop the others.
+
 ### Fixed
 
 - Forever: the game now names characters by first and family name, unique across the region, and mostly hides the realm. The addon saved each character under its first name and a realm that was sometimes empty. As a result, a character could start over with empty statistics (session, kills to level, reputation) and lose its profile, and two characters with the same first name shared their data. Characters are now saved under their full name. On the first login, the addon carries over the data saved under the old key. If several old keys match, it picks the one that matches your level.

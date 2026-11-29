@@ -393,13 +393,15 @@ function GetScreenWidth() return 1920 end
 function GetScreenHeight() return 1080 end
 function PlaySound() end
 function hooksecurefunc() end
--- WoW's xpcall passes its extra arguments to the function; Lua 5.1's does not.
-local luaXpcall = xpcall
-function xpcall(fn, handler, ...)
+-- The game's securecallfunction hands an error to the error handler and returns;
+-- here it lands in H.errors, which H.CheckNoErrors asserts empty.
+function securecallfunction(fn, ...)
     local args, n = { ... }, select("#", ...)
-    return luaXpcall(function() return fn(unpack(args, 1, n)) end, handler)
+    local ok, err = pcall(function() return fn(unpack(args, 1, n)) end)
+    if not ok then table.insert(H.errors, tostring(err)) end
 end
-function securecallfunction(fn, ...) return fn(...) end
+-- RegisterEvent raises on an event listed in H.unknownEvents; this answers the same.
+C_EventUtils = { IsEventValid = function(event) return not H.unknownEvents[event] end }
 function geterrorhandler() return function(err) table.insert(H.errors, tostring(err)) end end
 function CallErrorHandler(err) table.insert(H.errors, tostring(err)) end
 H.errors = {}

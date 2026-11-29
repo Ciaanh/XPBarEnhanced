@@ -29,10 +29,8 @@ local function GetSafePlayerName()
     end
 
     if C_PlayerInfo and C_PlayerInfo.GetName and PlayerLocation and PlayerLocation.CreateFromUnit then
-        local ok, name = pcall(function()
-            return C_PlayerInfo.GetName(PlayerLocation:CreateFromUnit("player"))
-        end)
-        if ok and type(name) == "string" and name ~= "" then
+        local name = C_PlayerInfo.GetName(PlayerLocation:CreateFromUnit("player"))
+        if type(name) == "string" and name ~= "" then
             return name
         end
     end

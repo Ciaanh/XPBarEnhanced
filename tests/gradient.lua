@@ -223,16 +223,14 @@ for step = 1, 30 do animated:UpdateGainedBar(step / 30, context) end
 CreateColor = createColor
 H.Check("no colour created per frame of a fill animation", created, 0)
 
--- Last: a refusal turns the gradient off for the rest of the session.
-H.Section("SetGradient refusing")
+-- Last: a SetGradient error is not caught, so BugSack shows it with its stack.
+H.Section("SetGradient raising")
 local refused = Bar(true)
 refused.StatusBar.fill.SetGradient = function() error("SetGradient refused", 2) end
-Paint(refused)
-CheckFlat("fill: flat colour", refused.StatusBar.fill, Fill())
-H.CheckNoErrors("the refusal is not reported as an error")
+H.Check("the error propagates", (pcall(Paint, refused)), false)
 local after = Bar(true)
 Paint(after)
-H.Check("flat for the rest of the session", after.StatusBar.fill.gradient == nil and after.RestedOverlay.gradient == nil, true)
+H.Check("the next bar still gets its gradient", after.StatusBar.fill.gradient ~= nil, true)
 
 H.CheckNoErrors("no errors")
 H.Done()

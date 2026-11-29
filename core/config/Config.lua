@@ -435,12 +435,11 @@ function Config:SelectProfile(profileName)
     end
 
     if oldProfile ~= self:GetActiveProfileName() then
-        -- Protected so an error while re-applying the profile cannot leave the
-        -- guard set and block every later switch.
+        -- Isolated so an error while re-applying the profile cannot leave the
+        -- guard set and block every later switch: securecallfunction hands the
+        -- error to BugSack with its stack and returns.
         self._profileChangingInProgress = true
-        xpcall(function()
-            self:NotifyProfileChanged()
-        end, Addon.Utils.ReportError)
+        securecallfunction(self.NotifyProfileChanged, self)
         self._profileChangingInProgress = false
     end
 

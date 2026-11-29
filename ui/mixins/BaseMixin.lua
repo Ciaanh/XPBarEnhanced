@@ -48,14 +48,15 @@ function BaseMixin:FullUpdate(context)
 	end
 
 	-- The guard must clear even when a render path throws, otherwise every
-	-- later FullUpdate silently no-ops until /reload
-	xpcall(function()
+	-- later FullUpdate silently no-ops until /reload. securecallfunction hands
+	-- the error to BugSack with its stack and returns.
+	securecallfunction(function()
 		-- Use unified render pattern
 		self:TriggerBarRefresh(context)
 
 		-- Update text visibility in case options changed
 		self:UpdateTextVisibility(context)
-	end, Utils.ReportError)
+	end)
 
 	self._isUpdating = nil
 end
@@ -215,9 +216,9 @@ function BaseMixin:MarkDirty(context)
 			self_ref._pendingContext = nil
 			if self_ref and self_ref:IsShown() then
 				if ctx then
-					xpcall(self_ref.TriggerBarRefresh, Utils.ReportError, self_ref, ctx)
+					self_ref:TriggerBarRefresh(ctx)
 				else
-					xpcall(self_ref.Refresh, Utils.ReportError, self_ref)
+					self_ref:Refresh()
 				end
 			end
 		end)
