@@ -76,7 +76,6 @@ A version bump touches four places: `XPBarEnhanced.toc` (`## Version:`), the `RE
   error. Two `QUEST_ACCEPTED` and one `QUEST_TURNED_IN` were recorded; the best-paying list kept
   the quest's French title (from `C_QuestLog`) and its 160 XP, and `GetQuestDifficultyColor` gave a
   colour bucket.
-
 - Forever 1.60.1 (2026-11): characters are keyed "Given Family". Measured after login:
   `GetRealmName()` and `GetNormalizedRealmName()` empty, `UnitFullName("player")` = "Malgraanh",
   "Eyrafnir". At the first login the data of the old `Given-` key came over
