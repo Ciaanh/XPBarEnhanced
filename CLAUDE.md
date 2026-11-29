@@ -27,7 +27,7 @@ Retail only. A Blizzard symbol is checked in every targeted client before use.
 
 ## Versions
 
-A version bump touches four places: `XPBarEnhanced.toc` (`## Version:`), the `README.md` header,
+A version bump touches three places: `XPBarEnhanced.toc` (`## Version:`),
 `CHANGELOG.md` and `ui/changelog/Changelog.lua` (the in-game What's New).
 
 ## Confirmed in game
