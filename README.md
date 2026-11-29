@@ -4,9 +4,6 @@ A World of Warcraft addon that replaces and enhances the default experience bar 
 
 **Retail and Classic branches** · Vanilla 1.15 · Forever 1.60 · Burning Crusade 2.xx · Wrath 3.xx · Cataclysm 4.xx · Mists 5.xx · Retail 12.xx · Version 1.4.0
 
-XP Bar Enhanced uses one manifest. The client interface build is resolved to a
-product flavor, and that flavor activates the supported feature set.
-
 ## Features
 
 - **Multiple Bar Styles** — None (Blizzard default), Classic, Flat, Vertical, Circular, Minimap Ring, Terminal, Orb, and Ring
@@ -27,9 +24,8 @@ product flavor, and that flavor activates the supported feature set.
 - **Minimap Button** — Quick access to options and stats
 - **Animations & Celebration** — Smooth fill, flash-on-gain, two-phase level-up animations, and an optional golden-glow level-up celebration
 - **Level Progress Notifications** — Announces 25%/50%/75% level progress with the estimated time to ding
-- **LibDataBroker Feed** — XP/h and time-to-level datatext for Titan Panel, Bazooka, or ElvUI
 
-## Bar Styles
+### Bar styles
 
 | Style | Description |
 | --- | --- |
@@ -43,39 +39,32 @@ product flavor, and that flavor activates the supported feature set.
 | **Orb** | Diablo-style filling sphere with glass highlight and metallic rim, plus a companion orb for the secondary source |
 | **Ring** | Complete ring or arc drawn with the game's radial fill (Retail 12.1+, Forever), with a concentric secondary ring |
 
-## Installation
+## Commands
 
-1. Download and extract to your `Interface/AddOns` folder
-2. Ensure the folder is named `XPBarEnhanced`
-3. Start or reload World of Warcraft
-
-## Slash Commands
-
-| Command | Description |
+| Command | What it does |
 | --- | --- |
-| `/xpbe` | Show command help |
-| `/xpbe options` | Open the options panel |
-| `/xpbe stats` | Toggle the statistics window |
-| `/xpbe history` | Open the statistics window on the History tab, or close it |
+| `/xpbe options` | Open options panel |
+| `/xpbe stats` | Toggle statistics window |
 | `/xpbe changelog` | Show the update changelog |
-| `/xpbe style <none\|classic\|flat\|vertical\|circular\|minimap_ring\|terminal\|orb\|ring>` | Set the active bar style |
-| `/xpbe profile` | Show current profile and list available profiles |
-| `/xpbe profile global` | Switch to the global shared profile |
+| `/xpbe style <none\|classic\|flat\|vertical\|circular\|minimap_ring\|terminal\|orb\|ring>` | Change bar style |
+| `/xpbe profile` | Show current profile and available profiles |
+| `/xpbe profile global` | Use global shared settings |
 | `/xpbe profile use <name>` | Switch to a named profile |
 | `/xpbe profile new <name>` | Create and select a new profile |
-| `/xpbe profile rename <name>` | Rename the active profile |
+| `/xpbe profile rename <new name>` | Rename the active profile |
 | `/xpbe profile delete [name]` | Delete a profile |
-| `/xpbe reset` | Reset the active profile's settings |
-| `/xpbe resetstats` | Reset session statistics |
-| `/xpbe resethistory` | Clear this character's history |
+| `/xpbe reset` | Reset the active profile to its defaults |
+| `/xpbe history` | Open or close the Stats window on its History tab |
+| `/xpbe resetstats` | Reset statistics |
+| `/xpbe resethistory` | Clear the history of this character |
 | `/xpbe resetcolors` | Reset colors to defaults |
-| `/xpbe help` | Show available commands |
+| `/xpbe help` | Show this help |
 
-Additional slash aliases: `/xpbarenhanced`, `/xpbar`
+`/xpbe` alone shows the same help. Additional slash aliases: `/xpbarenhanced`, `/xpbar`
 
-## Configuration
+## Options
 
-Access options via `/xpbe options` or the minimap button. Settings include:
+Open the options with `/xpbe options` or the minimap button. Settings include:
 
 - **Bar Style** — Choose between all available styles
 - **Colors** — Customize XP bar, rested XP, quest XP overlays
@@ -88,24 +77,16 @@ Access options via `/xpbe options` or the minimap button. Settings include:
 - **Ring** — Complete ring or arc (arc length and which side it opens on), inner radius, width, fill direction, edge softness, track opacity (and its color, in the Colors tab), optional center text scaling, spark, ticks (4/10/20), rounded ends, and the secondary ring's placement (inside or around), width and spacing
 - **Terminal** — Toggle between authentic terminal colors and custom color scheme
 
-## Requirements
+## For other addons
 
-- World of Warcraft Retail 12.x, Classic Era 1.15, Forever 1.60, or Burning Crusade, Wrath,
-  Cataclysm or Mists Classic
-- No external dependencies
+- **LibDataBroker Feed** — XP/h and time-to-level datatext for Titan Panel, Bazooka, or ElvUI, with lifetime XP/h in its tooltip
 
-### Classic support
+## Known limitations
 
-The Classic versions include the main XP bar, quest XP overlays, rested XP, session tracking,
-statistics and the History tab, profiles, colors, minimap access, notifications, LibDataBroker support,
-and all compatible bar styles: Classic, Flat, Vertical, Circular, Minimap Ring,
-Terminal, and Orb. Ring needs the radial fill of Retail 12.1+ and Forever: the other Classic
-versions don't offer it, and a profile set to Ring shows the Circular style there.
-
-Features that depend on Retail APIs are unavailable on Classic and are hidden from
-the options panel: Housing Favor, Delves and companion tracking, modern renown,
-modern reputation sources, and Honor as a secondary source. Profession tracking
-remains available on Classic through its compatible profession APIs.
+- The Classic versions include the main XP bar, quest XP overlays, rested XP, session tracking, statistics and the History tab, profiles, colors, minimap access, notifications, LibDataBroker support, and the bar styles Classic, Flat, Vertical, Circular, Minimap Ring, Terminal, and Orb.
+- Ring needs the radial fill of Retail 12.1+ and Forever: the other Classic versions don't offer it, and a profile set to Ring shows the Circular style there.
+- Housing Favor, Delves and companion tracking, modern renown, modern reputation sources, and Honor as a secondary source need Retail; on Classic they are hidden from the options panel. Profession tracking remains available on Classic.
+- The History tab counts from the first time this version runs on each character; world quests and bonus objectives exist on Retail only.
 
 ## Credits
 

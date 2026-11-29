@@ -2,26 +2,19 @@
 
 All notable changes to XP Bar Enhanced will be documented in this file.
 
+## [Unreleased]
+
 ## [1.4.0] - 2026-11-29
 
 ### Added
 
-- **History tab** in the Stats window (or `/xpbe history`): the window now has two tabs, Session (what it showed before) and History, with figures kept for each character across sessions. The tab scrolls.
-  - When you play: two histograms, by hour of the day and by day of the week.
-  - Experience: XP gained, XP per hour over the time recorded and the rested XP you used. Bars split the XP between quests, kills and the rest (gathering, exploration, dungeons...). Rested XP used counts every gain that draws on your rested bonus, not only kills.
-  - Quests: accepted, turned in and abandoned, with world quests and bonus objectives counted apart; the average time from accepting a quest to turning it in; the gold quests paid; and the color the quest log gave each quest you turned in (grey, green, yellow, orange or red, by each game version's own rules; quests that scale with your level show as the log shows them, mostly yellow).
-  - The ten quests that paid the most XP, the time each of your last levels took, and every character of your account with a history (time recorded and XP per hour).
-  - Counting starts when you install this version. `/xpbe resethistory` clears this character's history; `/xpbe resetstats` leaves it alone.
-- The minimap button and LibDataBroker tooltips show your lifetime XP per hour once five minutes are recorded.
-
-### Changed
-
-- Errors in XP Bar Enhanced now reach your error display (BugSack, or the game's own) with their full trace, which makes them easier to report. One failing part of the addon still does not stop the others.
+- **History tab**: the Stats window has a History tab (`/xpbe history`) that keeps each character's figures across sessions: when you play, XP from quests, kills and the rest, rested XP used, quests accepted, turned in and abandoned, the best-paying quests and the time each level took. `/xpbe resethistory` clears it.
+- **Lifetime XP per hour**: shown in the minimap button and LibDataBroker tooltips.
 
 ### Fixed
 
-- Forever: the game names characters by first and family name, unique across the region, and mostly hides the realm. The addon saved each character under its first name and a realm that was sometimes empty, so a character could start over with empty statistics (session, kills to level, reputation) and lose its profile, and two characters with the same first name shared their data. Characters are now saved under their full name, and on the first login the data saved under the old name comes along. When several old entries match, the one that fits your level is taken.
-- Forever: a quest's XP was counted as "other" XP and the next gain as quest XP, because the game reports the turn-in after the XP. Quest XP is now credited to quests, and a quest that gives no XP no longer claims the next kill's.
+- **Forever characters**: a character no longer starts over with empty statistics or loses its profile, and two characters with the same first name no longer share their data.
+- **Forever quest XP**: a quest's XP now counts as quest XP instead of "other".
 
 ## [1.3.2] - 2026-11-05
 
