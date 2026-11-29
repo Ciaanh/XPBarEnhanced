@@ -19,4 +19,14 @@ Addon = H.Reload()
 H.Check("the session survives a /reload", Addon.Session:GetCurrent().gainedXP, 400)
 H.CheckNoErrors("no error across a /reload")
 
+-- A failing EventBus listener is reported (securecallfunction) and the others still run.
+local ran = {}
+Addon.EventBus:Register("TEST_ISOLATION", "first", function() ran.first = true end)
+Addon.EventBus:Register("TEST_ISOLATION", "broken", function() error("listener failed") end)
+Addon.EventBus:Register("TEST_ISOLATION", "last", function() ran.last = true end)
+Addon.EventBus:Emit("TEST_ISOLATION", {})
+H.Check("the other listeners still run", ran.first == true and ran.last == true, true)
+H.Check("the failing listener is reported", #H.errors, 1)
+H.errors = {}
+
 H.Done()

@@ -126,8 +126,10 @@ function EventBus:Emit(eventName, context)
         local handler = dispatch[i + 1]
         -- Skip handlers unregistered by an earlier handler in this dispatch —
         -- they may belong to frames that were just torn down.
+        -- securecallfunction hands a failing handler's error to BugSack with
+        -- its stack, and the other handlers still run.
         if listenersForEvent[id] == handler then
-            xpcall(handler, Utils.ReportError, context)
+            securecallfunction(handler, context)
         end
     end
 

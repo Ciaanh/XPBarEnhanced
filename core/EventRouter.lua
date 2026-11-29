@@ -27,10 +27,12 @@ local function RegisterEventSafely(frame, eventName)
         return
     end
 
-    local ok, err = pcall(frame.RegisterEvent, frame, eventName)
-    if not ok and Utils and Utils.ReportError then
-        Utils.ReportError(string.format("XPBarEnhanced: skipping unavailable event '%s' (%s)", tostring(eventName), tostring(err)))
+    -- RegisterEvent raises on an event the client doesn't know: ask first.
+    local isValid = C_EventUtils and C_EventUtils.IsEventValid
+    if isValid and not isValid(eventName) then
+        return
     end
+    frame:RegisterEvent(eventName)
 end
 
 local function EmitReputationUpdate()

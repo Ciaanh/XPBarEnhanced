@@ -101,9 +101,6 @@ end
 local GRADIENT_DARK = 0.6   -- the empty end: the colour times this
 local GRADIENT_LIGHT = 0.35 -- the full end: this far from the colour towards white
 
--- Set when SetGradient raised: flat colours for the rest of the session.
-local gradientFailed = false
-
 local function GradientColorAt(color, t)
     t = math.min(1, math.max(0, t or 0))
     local function channel(c)
@@ -118,7 +115,7 @@ Shared.GradientColorAt = GradientColorAt
 ---Whether this bar paints its fill and overlays as a gradient: the style
 ---declares the fillGradient capability and the option is on.
 function Shared.UsesFillGradient(frame)
-    if gradientFailed or type(CreateColor) ~= "function" then
+    if type(CreateColor) ~= "function" then
         return false
     end
     local caps = frame and frame.__xpbar_capabilities
@@ -146,11 +143,8 @@ local function SetTextureGradient(frame, texture, r1, g1, b1, r2, g2, b2, a)
     end
     fromColor:SetRGBA(r1, g1, b1, a)
     toColor:SetRGBA(r2, g2, b2, a)
-    local ok = pcall(texture.SetGradient, texture, frame.gradientOrientation or "HORIZONTAL", fromColor, toColor)
-    if not ok then
-        gradientFailed = true
-    end
-    return ok
+    texture:SetGradient(frame.gradientOrientation or "HORIZONTAL", fromColor, toColor)
+    return true
 end
 
 -- Paint texture as the stretch [from, to] of the bar's gradient. False when it

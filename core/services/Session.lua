@@ -642,7 +642,7 @@ function Session:OnTimePlayed(totalTime, levelTime)
     -- Notify Stats module (consolidated from defunct AddOnLifecycle handler)
     local stats = Addon.Stats
     if stats and stats.OnTimePlayed then
-        xpcall(stats.OnTimePlayed, Utils.ReportError, stats, totalTime, levelTime)
+        stats:OnTimePlayed(totalTime, levelTime)
     end
 end
 
@@ -673,10 +673,10 @@ function Session:OnQuestTurnedIn(questID)
         -- rebuild emits QUEST_LOG_UPDATE itself once the cache is fresh; a
         -- broadcast here as well rebuilt the cache a second time, 0.1 s early.
         if Addon.QuestXP and Addon.QuestXP.Rebuild then
-            xpcall(Addon.QuestXP.Rebuild, Utils.ReportError, Addon.QuestXP, 0.1)
+            Addon.QuestXP:Rebuild(0.1)
         else
             if Addon.QuestXP and Addon.QuestXP.InvalidateQuestCache then
-                xpcall(Addon.QuestXP.InvalidateQuestCache, Utils.ReportError, Addon.QuestXP)
+                Addon.QuestXP:InvalidateQuestCache()
             end
             Session:EmitUpdate("QUEST_LOG_UPDATE")
         end

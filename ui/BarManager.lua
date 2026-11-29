@@ -438,7 +438,7 @@ end
 -- Update animation settings for views (emit broadcast for views to reconfigure)
 function BarManager:UpdateAnimationSettings()
     if Addon.AnimationManager and Addon.AnimationManager.UpdateSettings then
-        xpcall(Addon.AnimationManager.UpdateSettings, Utils.ReportError, Addon.AnimationManager)
+        Addon.AnimationManager:UpdateSettings()
         return true
     end
     return false
@@ -448,7 +448,7 @@ end
 function BarManager:OnEnteringWorld()
     -- Invalidate Quest cache and notify listeners
     if Addon.QuestXP and Addon.QuestXP.InvalidateQuestCache then
-        xpcall(Addon.QuestXP.InvalidateQuestCache, Utils.ReportError, Addon.QuestXP)
+        Addon.QuestXP:InvalidateQuestCache()
         return true
     end
     return false
@@ -488,7 +488,7 @@ function BarManager:Shutdown()
     self.barFrames = self.barFrames or {}
     for style, frame in pairs(self.barFrames) do
         if frame and frame.Hide then
-            xpcall(frame.Hide, Utils.ReportError, frame)
+            frame:Hide()
         end
     end
     self.currentFrame = nil
