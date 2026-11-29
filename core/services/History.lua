@@ -105,8 +105,8 @@ local function FallbackBucket(questLevel, playerLevel)
     local greenRange = 0
     local getRange = rawget(_G, "GetQuestGreenRange") or rawget(_G, "UnitQuestTrivialLevelRange")
     if getRange then
-        local ok, range = pcall(getRange, "player")
-        if ok and type(range) == "number" then greenRange = range end
+        local range = Plain(getRange("player"))
+        if range then greenRange = range end
     end
     if -diff <= greenRange then return "green" end
     return "grey"
@@ -126,8 +126,8 @@ function History.QuestColor(questLevel, isScaling)
     local getColor = rawget(_G, "GetQuestDifficultyColor")
     local colors = rawget(_G, "QuestDifficultyColors")
     if getColor and type(colors) == "table" then
-        local ok, color = pcall(getColor, questLevel, isScaling and true or false)
-        if ok and color then
+        local color = getColor(questLevel, isScaling and true or false)
+        if color then
             for key, bucket in pairs(COLOR_BUCKETS) do
                 if colors[key] == color then
                     return bucket
@@ -150,31 +150,29 @@ local function QuestFacts(questID, logIndex)
     local log = C_QuestLog
     if log and questID then
         if log.GetQuestDifficultyLevel then
-            local ok, level = pcall(log.GetQuestDifficultyLevel, questID)
-            if ok and Plain(level) and level > 0 then facts.level = level end
+            local level = Plain(log.GetQuestDifficultyLevel(questID))
+            if level and level > 0 then facts.level = level end
         end
         if log.GetLogIndexForQuestID and log.GetInfo then
-            local ok, index = pcall(log.GetLogIndexForQuestID, questID)
-            if ok and Plain(index) then
-                local okInfo, info = pcall(log.GetInfo, index)
-                if okInfo and type(info) == "table" then
+            local index = Plain(log.GetLogIndexForQuestID(questID))
+            if index then
+                local info = log.GetInfo(index)
+                if type(info) == "table" then
                     facts.scaling = info.isScaling == true
                     facts.title = facts.title or PlainString(info.title)
                 end
             end
         end
         if log.GetTitleForQuestID then
-            local ok, title = pcall(log.GetTitleForQuestID, questID)
-            if ok then facts.title = facts.title or PlainString(title) end
+            facts.title = facts.title or PlainString(log.GetTitleForQuestID(questID))
         end
     end
     local LegacyGetQuestLogTitle = rawget(_G, "GetQuestLogTitle")
     if LegacyGetQuestLogTitle and type(logIndex) == "number" and logIndex > 0 then
-        local ok, title, level = pcall(LegacyGetQuestLogTitle, logIndex)
-        if ok then
-            facts.title = facts.title or PlainString(title)
-            if not facts.level and Plain(level) and level > 0 then facts.level = level end
-        end
+        local title, level = LegacyGetQuestLogTitle(logIndex)
+        facts.title = facts.title or PlainString(title)
+        level = Plain(level)
+        if not facts.level and level and level > 0 then facts.level = level end
     end
     return facts
 end
@@ -183,8 +181,7 @@ end
 local function TitleOf(questID)
     local log = C_QuestLog
     if log and log.GetTitleForQuestID then
-        local ok, title = pcall(log.GetTitleForQuestID, questID)
-        if ok then return PlainString(title) end
+        return PlainString(log.GetTitleForQuestID(questID))
     end
 end
 
@@ -203,8 +200,7 @@ local function IsTaskQuest(questID)
     for i = 1, 3 do
         local fn = checks[i]
         if fn then
-            local ok, yes = pcall(fn, questID)
-            if ok and yes == true then return true end
+            if fn(questID) == true then return true end
         end
     end
     return false
@@ -288,8 +284,7 @@ end
 
 local function RestedPool()
     if not GetXPExhaustion then return nil end
-    local ok, pool = pcall(GetXPExhaustion)
-    if ok then return Plain(pool) end
+    return Plain(GetXPExhaustion())
 end
 
 ---PLAYER_XP_UPDATE and UPDATE_EXHAUSTION: the rested pool only shrinks when a

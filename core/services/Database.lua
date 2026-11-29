@@ -69,8 +69,7 @@ end
 function Database.UsesRegionalNames()
     local enabled = rawget(_G, "RegionalUniqueNamesEnabled")
     if not enabled then return false end
-    local ok, on = pcall(enabled)
-    return ok and on == true
+    return enabled() == true
 end
 
 ---Given and family names from a name API's two returns. The game gives
@@ -90,8 +89,7 @@ end
 ---@return string|nil key, boolean complete
 local function RegionalPlayerKey()
     local read = rawget(_G, "UnitNameUnmodified") or rawget(_G, "UnitFullName") or UnitName
-    local ok, name, second = pcall(read, "player")
-    if not ok then return nil, false end
+    local name, second = read("player")
     local given, family = Database.SplitRegionalName(name, second)
     if not given then return nil, false end
     if family then return given .. " " .. family, true end

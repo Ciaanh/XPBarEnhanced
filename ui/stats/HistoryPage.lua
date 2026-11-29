@@ -64,8 +64,8 @@ local function FormatMoney(copper)
     copper = math.floor(copper or 0)
     local coins = rawget(_G, "GetCoinTextureString")
     if coins then
-        local ok, text = pcall(coins, copper)
-        if ok and type(text) == "string" then return text end
+        local text = coins(copper)
+        if type(text) == "string" then return text end
     end
     return string.format("%dg %ds %dc", math.floor(copper / 10000), math.floor((copper % 10000) / 100), copper % 100)
 end
