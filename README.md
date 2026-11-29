@@ -1,6 +1,6 @@
 # XP Bar Enhanced
 
-A World of Warcraft addon that replaces and enhances the default experience bar with richer visuals, quest XP overlays, session statistics, and full color customization.
+A World of Warcraft addon that replaces and enhances the default experience bar with richer visuals, quest XP overlays, session statistics, a lifetime history per character, and full color customization.
 
 **Retail and Classic branches** · Vanilla 1.15 · Forever 1.60 · Burning Crusade 2.xx · Wrath 3.xx · Cataclysm 4.xx · Mists 5.xx · Retail 12.xx · Version 1.4.0
 
@@ -56,7 +56,7 @@ product flavor, and that flavor activates the supported feature set.
 | `/xpbe` | Show command help |
 | `/xpbe options` | Open the options panel |
 | `/xpbe stats` | Toggle the statistics window |
-| `/xpbe history` | Open the statistics window on the History tab |
+| `/xpbe history` | Open the statistics window on the History tab, or close it |
 | `/xpbe changelog` | Show the update changelog |
 | `/xpbe style <none\|classic\|flat\|vertical\|circular\|minimap_ring\|terminal\|orb\|ring>` | Set the active bar style |
 | `/xpbe profile` | Show current profile and list available profiles |
@@ -97,7 +97,7 @@ Access options via `/xpbe options` or the minimap button. Settings include:
 ### Classic support
 
 The Classic versions include the main XP bar, quest XP overlays, rested XP, session tracking,
-statistics, profiles, colors, minimap access, notifications, LibDataBroker support,
+statistics and the History tab, profiles, colors, minimap access, notifications, LibDataBroker support,
 and all compatible bar styles: Classic, Flat, Vertical, Circular, Minimap Ring,
 Terminal, and Orb. Ring needs the radial fill of Retail 12.1+ and Forever: the other Classic
 versions don't offer it, and a profile set to Ring shows the Circular style there.
