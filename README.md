@@ -2,7 +2,7 @@
 
 A World of Warcraft addon that replaces and enhances the default experience bar with richer visuals, quest XP overlays, session statistics, and full color customization.
 
-**Retail and Classic branches** · Vanilla 1.15 · Forever 1.60 · Burning Crusade 2.xx · Wrath 3.xx · Cataclysm 4.xx · Mists 5.xx · Retail 12.xx · Version 1.3.2
+**Retail and Classic branches** · Vanilla 1.15 · Forever 1.60 · Burning Crusade 2.xx · Wrath 3.xx · Cataclysm 4.xx · Mists 5.xx · Retail 12.xx · Version 1.4.0
 
 XP Bar Enhanced uses one manifest. The client interface build is resolved to a
 product flavor, and that flavor activates the supported feature set.
@@ -16,6 +16,7 @@ product flavor, and that flavor activates the supported feature set.
 - **Kills to Level** — How many kills you still need to level, from the average XP of your last kills with rested XP counted, in the tooltip, the Stats window, the LibDataBroker tooltip and optionally under the bar; works in every game language
 - **Level Time Without /played** — Time on the current level is counted by the addon from your level-up and kept across reloads and logouts; until it is exact it shows as "1h 12m+". The server is only asked for played time if you turn that on, and its reply stays out of chat
 - **Statistics Window & Session Charts** — Detailed breakdown of your leveling progress, with an XP/hour histogram and a quest-vs-other split chart
+- **History** — A History tab in the Stats window keeps lifetime figures per character: when you play, XP by source (quests, kills, the rest), rested XP used, quests accepted, turned in and abandoned with their colors, the best-paying quests, the time each level took, and every character with a history; lifetime XP/hour in the minimap and LibDataBroker tooltips
 - **Profile System** — Create, rename, delete, and switch between named settings profiles; Blizzard-style dropdown with inline actions and a global shared profile option
 - **Bar Size Presets** — Scale the Flat and Vertical bars to Small, Default, Large, or Huge without distorting text or overlays
 - **Reputation, Companion, Housing, Honor, and Profession Tracking** — The secondary bar can track watched faction progress (including Delve companion flavor), Housing Favor, Honor (PvP) levels, or a profession's skill
@@ -55,6 +56,7 @@ product flavor, and that flavor activates the supported feature set.
 | `/xpbe` | Show command help |
 | `/xpbe options` | Open the options panel |
 | `/xpbe stats` | Toggle the statistics window |
+| `/xpbe history` | Open the statistics window on the History tab |
 | `/xpbe changelog` | Show the update changelog |
 | `/xpbe style <none\|classic\|flat\|vertical\|circular\|minimap_ring\|terminal\|orb\|ring>` | Set the active bar style |
 | `/xpbe profile` | Show current profile and list available profiles |
@@ -65,6 +67,7 @@ product flavor, and that flavor activates the supported feature set.
 | `/xpbe profile delete [name]` | Delete a profile |
 | `/xpbe reset` | Reset the active profile's settings |
 | `/xpbe resetstats` | Reset session statistics |
+| `/xpbe resethistory` | Clear this character's history |
 | `/xpbe resetcolors` | Reset colors to defaults |
 | `/xpbe help` | Show available commands |
 

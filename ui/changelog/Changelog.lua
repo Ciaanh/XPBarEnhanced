@@ -8,6 +8,16 @@ local Changelog = Addon.Changelog
 
 Changelog.entries = {
     {
+        version = "1.4.0",
+        notes = {
+            "History tab in the Stats window (/xpbe history): when you play, XP by source (quests, kills, the rest), rested XP used, quests accepted, turned in and abandoned, their colors, the best-paying quests, the time each level took and every character with a history.",
+            "The minimap button and LibDataBroker tooltips show your lifetime XP per hour.",
+            "Errors now reach BugSack or the game's error display with their full trace.",
+            "Forever: characters are saved under their full name, so they keep their statistics and profile, and two characters with the same first name no longer share data.",
+            "Forever: quest XP is now counted as quest XP instead of \"other\".",
+        },
+    },
+    {
         version = "1.3.2",
         notes = {
             "Ring style (Retail and Forever): a complete ring or an arc drawn with the game's own radial fill, with its own size, width, track color, spark, ticks and rounded ends.",
