@@ -157,9 +157,9 @@ local function DispatchSessionTimePlayed(totalTime, levelTime)
     end
 end
 
-local function DispatchSessionQuestTurnedIn(questID)
+local function DispatchSessionQuestTurnedIn(questID, xpReward)
     if Addon.Session and Addon.Session.OnQuestTurnedIn then
-        Addon.Session:OnQuestTurnedIn(questID)
+        Addon.Session:OnQuestTurnedIn(questID, xpReward)
     end
 end
 
@@ -198,6 +198,9 @@ end
 local function DispatchPlayerLogout()
     if Addon.Session and Addon.Session.OnLogout then
         Addon.Session:OnLogout()
+    end
+    if Addon.History and Addon.History.OnLogout then
+        Addon.History:OnLogout()
     end
     local handlers = Addon.LifecycleHandlers
     if handlers and handlers.OnPlayerLogout then
@@ -263,6 +266,11 @@ end
 local function DispatchPlayerLevelUp(level)
     DispatchQuestEvent("PLAYER_LEVEL_UP")
 
+    -- Before Session restarts the level time: History reads the time the level took.
+    if Addon.History and Addon.History.OnLevelUp then
+        Addon.History:OnLevelUp(level)
+    end
+
     if Addon.Session and Addon.Session.OnLevelUp then
         Addon.Session:OnLevelUp(level)
     end
@@ -304,6 +312,9 @@ local ROUTER_DISPATCH = {
     end,
     PLAYER_XP_UPDATE = function()
         DispatchSessionXPUpdate()
+        if Addon.History and Addon.History.OnXPUpdate then
+            Addon.History:OnXPUpdate()
+        end
     end,
     TIME_PLAYED_MSG = function(totalTime, levelTime)
         DispatchSessionTimePlayed(totalTime, levelTime)
@@ -375,14 +386,30 @@ local ROUTER_DISPATCH = {
             DispatchQuestEvent("UNIT_QUEST_LOG_CHANGED")
         end
     end,
-    QUEST_TURNED_IN = function(questID)
-        DispatchSessionQuestTurnedIn(questID)
+    QUEST_TURNED_IN = function(questID, xpReward, moneyReward)
+        DispatchSessionQuestTurnedIn(questID, xpReward)
+        if Addon.History and Addon.History.OnQuestTurnedIn then
+            Addon.History:OnQuestTurnedIn(questID, xpReward, moneyReward)
+        end
+    end,
+    QUEST_ACCEPTED = function(...)
+        if Addon.History and Addon.History.OnQuestAccepted then
+            Addon.History:OnQuestAccepted(...)
+        end
+    end,
+    QUEST_REMOVED = function(questID)
+        if Addon.History and Addon.History.OnQuestRemoved then
+            Addon.History:OnQuestRemoved(questID)
+        end
     end,
     CHAT_MSG_COMBAT_XP_GAIN = function(text)
         DispatchKillXP(text)
     end,
     UPDATE_EXHAUSTION = function()
         DispatchSessionRestedChanged()
+        if Addon.History and Addon.History.OnRestedCheck then
+            Addon.History:OnRestedCheck()
+        end
     end,
     PLAYER_UPDATE_RESTING = function()
         DispatchSessionRestedChanged()

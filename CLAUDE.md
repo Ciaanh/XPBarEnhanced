@@ -20,6 +20,7 @@ Retail only. A Blizzard symbol is checked in every targeted client before use.
   `core/EventBus.lua`. `ContextBuilder` builds the immutable context every bar renders from (one
   per frame, cached until the next).
 - `core/config/`: defaults, `Config` (every setting goes through it), presets, profiles.
+- `core/services/History.lua`: lifetime figures per character (played hours and weekdays, XP by source with kills apart, rested used from the drops of `GetXPExhaustion`, quests accepted / turned in / abandoned with world quests apart, best-paying quests, time per level). `ui/stats/HistoryPage.lua` draws them in the Stats window's History tab (built in code in a scroll frame; the Session tab is the XML window's own children).
 - `ui/`: `BarManager` / `SecondaryBarManager`, the mixins every style composes, `ui/styles/<style>/`
   (an XML template plus the Lua it lists), options, Stats, minimap button, LibDataBroker feed.
 - `tests/`: the Lua 5.1 suite (`tests/README.md`).
@@ -71,6 +72,18 @@ A version bump touches four places: `XPBarEnhanced.toc` (`## Version:`), the `RE
 - Forever 1.60.1 (2026-11): a style chosen again after Reset Settings made under another style
   shows the defaults at once. Before `SetStyle` laid out a reused frame again, Ring kept its arc,
   width 25, ticks and rounded ends until a `/reload`.
+- Forever 1.60.1, French client (2026-11): the History tab opens and switches tabs with no BugSack
+  error. Two `QUEST_ACCEPTED` and one `QUEST_TURNED_IN` were recorded; the best-paying list kept
+  the quest's French title (from `C_QuestLog`) and its 160 XP, and `GetQuestDifficultyColor` gave a
+  colour bucket.
+- Forever 1.60.1 (2026-11): characters are keyed "Given Family". Measured after login:
+  `GetRealmName()` and `GetNormalizedRealmName()` empty, `UnitFullName("player")` = "Malgraanh",
+  "Eyrafnir". At the first login the data of the old `Given-` key came over
+  (`_regionalKeyMigrated`: Diokhan Libecciu and Malgraanh Eyrafnir): session, 20 kill samples,
+  History. The old entries stay. No BugSack error.
+- Retail 12.1.5 (2026-11): with the same build, keys stay `Name-Realm` and History records quests,
+  kills and rested XP per character. Rested used equals kill XP when every kill was rested: the
+  pool shrinks by the whole kill XP, bonus included. No BugSack error.
 
 ## To confirm in game
 
@@ -87,3 +100,19 @@ A version bump touches four places: `XPBarEnhanced.toc` (`## Version:`), the `RE
 - Whether the chat line is secret inside instances (kills there would go unrecorded).
 - Opening the options in combat (`/xpbe options`, a right-click on the minimap button).
 - The `COMBATLOG_XPGAIN_*` strings of the Classic clients (the fixture holds Retail's).
+- History tab (Retail, Forever, a Classic client): the layout in the 460 px window, the scroll bar,
+  the tab buttons under the window; switching tabs both ways restores Session's Details and height.
+- History: whether the rested pool only shrinks when a gain uses it (a drop on a level-up would be
+  counted as rested used); whether `UPDATE_EXHAUSTION` comes before `PLAYER_XP_UPDATE` when the
+  pool runs out (the last bit would go uncounted).
+- History: whether `QUEST_ACCEPTED` fires for world quest and bonus objective areas on Retail, and
+  whether `C_QuestLog.IsQuestTask` / `IsWorldQuest` still answer at `QUEST_TURNED_IN`.
+- History: `GetQuestDifficultyColor` and `QuestDifficultyColors` on Forever and the Classic
+  clients give the quest log's colour (the bucket is read back by table identity).
+- History: whether `QUEST_REMOVED` fires for anything other than an abandon or a turn-in (a
+  failed or expired quest would count as abandoned).
+- Forever regional keys: whether the family name is known at `ADDON_LOADED` (else the key is
+  provisional and resolved at `PLAYER_LOGIN`).
+- Quest XP order: on Forever `QUEST_TURNED_IN` comes after the reward's `PLAYER_XP_UPDATE` (seen
+  in the SavedVariables: the 160 XP reward in `otherXP`, the next 85 XP in `questXP`); after the
+  fix the reward lands in `questXP`. On Retail the turn-in still comes first.

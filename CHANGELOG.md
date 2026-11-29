@@ -4,9 +4,17 @@ All notable changes to XP Bar Enhanced will be documented in this file.
 
 ## [Unreleased]
 
-### Changed
+## [1.4.0] - 2026-11-29
 
-- Errors in XP Bar Enhanced are no longer caught and hidden: they reach your error display (BugSack, or the game's own) with their full trace, which makes them easier to report. One failing part of the addon still does not stop the others.
+### Added
+
+- **History tab**: the Stats window has a History tab (`/xpbe history`) that keeps each character's figures across sessions: when you play, XP from quests, kills and the rest, rested XP used, quests accepted, turned in and abandoned, the best-paying quests and the time each level took. `/xpbe resethistory` clears it.
+- **Lifetime XP per hour**: shown in the minimap button and LibDataBroker tooltips.
+
+### Fixed
+
+- **Forever characters**: a character no longer starts over with empty statistics or loses its profile, and two characters with the same first name no longer share their data.
+- **Forever quest XP**: a quest's XP now counts as quest XP instead of "other".
 
 ## [1.3.2] - 2026-11-05
 

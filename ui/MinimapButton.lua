@@ -117,6 +117,12 @@ local function ShowTooltip()
         GameTooltip:AddDoubleLine(L["MINIMAP_TT_SESSION_XP"], xpStr, 0.8, 0.8, 0.8, 1, 1, 1)
         GameTooltip:AddDoubleLine(L["MINIMAP_TT_SESSION_TIME"], durationStr, 0.8, 0.8, 0.8, 1, 1, 1)
     end
+    local lifetimeRate = Addon.History and Addon.History:GetXPPerHour()
+    if lifetimeRate then
+        GameTooltip:AddDoubleLine(L["HISTORY_LIFETIME_RATE"],
+            Addon.TextFormatter:FormatNumber(lifetimeRate, GetOptionValue("abbreviateNumbers", true)),
+            0.8, 0.8, 0.8, 1, 1, 1)
+    end
 
     -- Instructions
     GameTooltip:AddLine(" ")
