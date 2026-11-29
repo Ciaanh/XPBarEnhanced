@@ -77,6 +77,15 @@ A version bump touches four places: `XPBarEnhanced.toc` (`## Version:`), the `RE
   the quest's French title (from `C_QuestLog`) and its 160 XP, and `GetQuestDifficultyColor` gave a
   colour bucket.
 
+- Forever 1.60.1 (2026-11): characters are keyed "Given Family". Measured after login:
+  `GetRealmName()` and `GetNormalizedRealmName()` empty, `UnitFullName("player")` = "Malgraanh",
+  "Eyrafnir". At the first login the data of the old `Given-` key came over
+  (`_regionalKeyMigrated`: Diokhan Libecciu and Malgraanh Eyrafnir): session, 20 kill samples,
+  History. The old entries stay. No BugSack error.
+- Retail 12.1.5 (2026-11): with the same build, keys stay `Name-Realm` and History records quests,
+  kills and rested XP per character. Rested used equals kill XP when every kill was rested: the
+  pool shrinks by the whole kill XP, bonus included. No BugSack error.
+
 ## To confirm in game
 
 - Ring's track colour (Colors tab, "Ring Track"): the empty part of both rings and the far rounded
@@ -103,11 +112,8 @@ A version bump touches four places: `XPBarEnhanced.toc` (`## Version:`), the `RE
   clients give the quest log's colour (the bucket is read back by table identity).
 - History: whether `QUEST_REMOVED` fires for anything other than an abandon or a turn-in (a
   failed or expired quest would count as abandoned).
-- Forever regional keys: the key is "Given Family" (`UnitNameUnmodified`). At the first login a
-  character's data comes over from its old `Given-Realm` or `Given-` key (`_regionalKeyMigrated`
-  names it). Whether the family name is known at `ADDON_LOADED` (else the key is provisional and
-  resolved at `PLAYER_LOGIN`). Measured 2026-11-27 after login: `GetRealmName()` and
-  `GetNormalizedRealmName()` empty, `UnitFullName("player")` = "Malgraanh", "Eyrafnir".
+- Forever regional keys: whether the family name is known at `ADDON_LOADED` (else the key is
+  provisional and resolved at `PLAYER_LOGIN`).
 - Quest XP order: on Forever `QUEST_TURNED_IN` comes after the reward's `PLAYER_XP_UPDATE` (seen
   in the SavedVariables: the 160 XP reward in `otherXP`, the next 85 XP in `questXP`); after the
   fix the reward lands in `questXP`. On Retail the turn-in still comes first.
