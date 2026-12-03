@@ -88,7 +88,7 @@ H.Check("a key without a family name is no regional key", pick({sessionData = {[
 
 H.Section("Other clients keep Name-Realm")
 RegionalUniqueNamesEnabled = nil
-H.interface = 120105
+H.interface = 120107
 H.player.name, H.player.realm = "Tester", "Realm"
 ns = H.Load(nil)
 H.Check("Retail key", ns.Database:GetPlayerKey(), "Tester-Realm")

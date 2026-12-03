@@ -1,10 +1,10 @@
-## Interface: 11508, 11509, 16001, 20505, 20506, 30405, 38002, 40402, 50503, 50504, 120007, 120100, 120105
+## Interface: 11508, 11509, 16001, 20505, 20506, 30405, 38002, 40402, 50503, 50504, 120007, 120100, 120105, 120107
 
 ## Title: XP Bar Enhanced
 ## Notes: Enhanced XP bar with quest XP tracking and comprehensive statistics
 
 ## Author: Ciaanh
-## Version: 1.4.0
+## Version: 1.4.1
 
 ## SavedVariables: XPBarEnhancedDB
 ## IconTexture: Interface\GossipFrame\ActiveQuestIcon

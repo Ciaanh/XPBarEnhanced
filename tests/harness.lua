@@ -71,7 +71,7 @@ end
 
 H.player = { name = "Tester", realm = "Realm", level = 10, xp = 0, max = 10000, rested = nil,
     resting = false, maxLevel = 80 }
-H.interface = 120105
+H.interface = 120107
 
 --------------------------------------------------------------------------------
 -- Time
