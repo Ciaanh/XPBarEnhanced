@@ -4,6 +4,12 @@ All notable changes to XP Bar Enhanced will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-03
+
+### Changed
+
+- **Retail 12.1.7**: the addon targets the new Retail patch (Interface 120107), so the game no longer lists it as out of date.
+
 ## [1.4.0] - 2026-11-29
 
 ### Added
@@ -491,8 +497,6 @@ All notable changes to XP Bar Enhanced will be documented in this file.
 ### Fixed
 
 - **Time-to-Level Estimates**: Improved accuracy of XP/hour and time-to-level calculations by automatically detecting when level time includes significant idle time. When session-based rate is 2.5x or higher than level-based rate, the addon now uses session time for estimates, eliminating inflated times for new expansion levels
-
-
 
 ## [1.0.1] - 2026-01-11
 
